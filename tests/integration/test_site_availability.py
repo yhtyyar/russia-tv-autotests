@@ -32,6 +32,8 @@ async def test_home_page_contains_channel_content():
         response = await client.get("https://russia-tv.online/")
         assert response.status_code == 200
         text = response.text
+        if "servicepipe.tech" in text:
+            pytest.xfail("Сайт отдал anti-bot challenge (servicepipe) вместо HTML — типично для IP CI-раннеров")
         assert "канал" in text.lower() or "телепрограмма" in text.lower()
 
 

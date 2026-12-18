@@ -146,7 +146,7 @@ jobs:
             uv run playwright install --with-deps ${{ matrix.browser }}
           fi
       - name: Установка axe-core
-        run: npm ci
+        run: npm install --no-audit --no-fund
       - name: Запуск E2E-тестов
         run: uv run pytest tests/e2e/ -v --tb=short --reruns 2 --reruns-delay 2 --junitxml=reports/junit-e2e.xml --alluredir=reports/allure-results --tracing -m "not mobile"
         env:
@@ -208,7 +208,7 @@ jobs:
       - name: Установка браузеров Playwright
         run: uv run playwright install --with-deps chromium
       - name: Установка axe-core
-        run: npm ci
+        run: npm install --no-audit --no-fund
       - name: Запуск Mobile E2E-тестов
         run: uv run pytest tests/e2e/ -v --tb=short --reruns 2 --reruns-delay 2 --junitxml=reports/junit-mobile.xml --alluredir=reports/allure-results --tracing -m mobile
         env:
