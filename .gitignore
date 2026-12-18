@@ -78,3 +78,10 @@ docs/TEST_FIXES.md
 # Node.js / npm
 node_modules/
 package-lock.json
+
+# Сгенерированный Allure-отчёт и Pages-сайт (собираются в CI)
+/allure/*
+!/allure/categories.json
+!/allure/environment.properties
+/_site/
+/perf/
