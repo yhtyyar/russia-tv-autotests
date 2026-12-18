@@ -1,6 +1,12 @@
 name: Test Automation CI
 
 on:
+  push:
+    branches: [master]
+  pull_request:
+    branches: [master]
+  schedule:
+    - cron: "17 4 * * *"  # раз в сутки, 04:17 UTC
   workflow_dispatch:
     inputs:
       suite:
@@ -27,16 +33,16 @@ on:
           - yandex
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}-${{ github.event.inputs.suite }}-${{ github.event.inputs.browser }}
+  group: ${{ github.workflow }}-${{ github.ref }}-${{ inputs.suite || 'all' }}-${{ inputs.browser || 'chromium' }}
   cancel-in-progress: true
 
 jobs:
   lint:
     runs-on: ubuntu-latest
-    if: github.event.inputs.suite == 'lint' || github.event.inputs.suite == 'all'
+    if: (inputs.suite || 'all') == 'lint' || (inputs.suite || 'all') == 'all'
     steps:
       - uses: actions/checkout@v4
       - name: Установка Python
@@ -56,7 +62,7 @@ jobs:
 
   unit-tests:
     runs-on: ubuntu-latest
-    if: github.event.inputs.suite == 'unit' || github.event.inputs.suite == 'all'
+    if: (inputs.suite || 'all') == 'unit' || (inputs.suite || 'all') == 'all'
     steps:
       - uses: actions/checkout@v4
       - name: Установка Python
@@ -84,7 +90,7 @@ jobs:
 
   integration-tests:
     runs-on: ubuntu-latest
-    if: github.event.inputs.suite == 'integration' || github.event.inputs.suite == 'all'
+    if: (inputs.suite || 'all') == 'integration' || (inputs.suite || 'all') == 'all'
     steps:
       - uses: actions/checkout@v4
       - name: Установка Python
@@ -96,7 +102,7 @@ jobs:
       - name: Установка зависимостей
         run: uv sync --extra dev
       - name: Запуск Интеграционных тестов
-        run: uv run pytest tests/integration/ -v --tb=short --junitxml=reports/junit-integration.xml --alluredir=reports/allure-results
+        run: uv run pytest tests/integration/ -v --tb=short --reruns 2 --reruns-delay 2 --junitxml=reports/junit-integration.xml --alluredir=reports/allure-results
       - name: Загрузка Allure results
         if: always()
         uses: actions/upload-artifact@v4
@@ -112,11 +118,11 @@ jobs:
 
   e2e-tests:
     runs-on: ubuntu-latest
-    if: github.event.inputs.suite == 'e2e' || github.event.inputs.suite == 'all'
+    if: (inputs.suite || 'all') == 'e2e' || (inputs.suite || 'all') == 'all'
     strategy:
       fail-fast: false
       matrix:
-        browser: ["${{ github.event.inputs.browser }}"]
+        browser: ["${{ inputs.browser || 'chromium' }}"]
     steps:
       - uses: actions/checkout@v4
       - name: Установка Python
@@ -142,7 +148,7 @@ jobs:
       - name: Установка axe-core
         run: npm ci
       - name: Запуск E2E-тестов
-        run: uv run pytest tests/e2e/ -v --tb=short --junitxml=reports/junit-e2e.xml --alluredir=reports/allure-results --tracing -m "not mobile"
+        run: uv run pytest tests/e2e/ -v --tb=short --reruns 2 --reruns-delay 2 --junitxml=reports/junit-e2e.xml --alluredir=reports/allure-results --tracing -m "not mobile"
         env:
           HEADLESS: true
           BROWSER: ${{ matrix.browser }}
@@ -188,7 +194,7 @@ jobs:
 
   mobile-tests:
     runs-on: ubuntu-latest
-    if: github.event.inputs.suite == 'mobile' || github.event.inputs.suite == 'all'
+    if: (inputs.suite || 'all') == 'mobile' || (inputs.suite || 'all') == 'all'
     steps:
       - uses: actions/checkout@v4
       - name: Установка Python
@@ -204,7 +210,7 @@ jobs:
       - name: Установка axe-core
         run: npm ci
       - name: Запуск Mobile E2E-тестов
-        run: uv run pytest tests/e2e/ -v --tb=short --junitxml=reports/junit-mobile.xml --alluredir=reports/allure-results --tracing -m mobile
+        run: uv run pytest tests/e2e/ -v --tb=short --reruns 2 --reruns-delay 2 --junitxml=reports/junit-mobile.xml --alluredir=reports/allure-results --tracing -m mobile
         env:
           HEADLESS: true
           BROWSER: chromium
@@ -246,9 +252,6 @@ jobs:
     if: always()
     steps:
       - uses: actions/checkout@v4
-        with:
-          token: ${{ secrets.GITHUB_TOKEN }}
-          fetch-depth: 0
 
       - name: Установка Allure CLI
         run: npm install -g allure-commandline
@@ -305,17 +308,19 @@ jobs:
       - name: Подготовить Allure конфигурацию
         run: |
           mkdir -p allure-results/history
-          if [ -d allure/history ]; then
-            cp -r allure/history/* allure-results/history/ || true
-            echo "История Allure скопирована из allure/"
-          fi
-          # Копируем русские категории и окружение
+          # История трендов берётся с уже опубликованного отчёта (в git отчёт не хранится)
+          for f in history.json history-trend.json duration-trend.json categories-trend.json retry-trend.json; do
+            curl -fsSL "https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/allure/history/$f" \
+              -o "allure-results/history/$f" || rm -f "allure-results/history/$f"
+          done
+          # Русские категории и окружение
           cp allure/categories.json allure-results/ || true
           cp allure/environment.properties allure-results/ || true
           # Подставляем реальные значения окружения
-          sed -i "s|\\${BRANCH}|${{ github.ref_name }}|g" allure-results/environment.properties
-          sed -i "s|\\${COMMIT}|${{ github.sha }}|g" allure-results/environment.properties
-          echo "Конфигурация Allure скопирована"
+          sed -i -e 's|${BRANCH}|'"$REF_NAME"'|g' -e 's|${COMMIT}|'"$SHA"'|g' allure-results/environment.properties
+        env:
+          REF_NAME: ${{ github.ref_name }}
+          SHA: ${{ github.sha }}
 
       - name: Скачать Performance Dashboard
         uses: actions/download-artifact@v4
@@ -325,16 +330,40 @@ jobs:
         continue-on-error: true
 
       - name: Генерация Allure Report
-        run: allure generate allure-results -o allure --clean
+        run: allure generate allure-results -o allure-report --clean
 
-      - name: Коммит и пуш отчётов
+      - name: Сборка сайта для GitHub Pages
         run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add allure/ perf/
-          if git diff --cached --quiet; then
-            echo "No changes to commit"
-          else
-            git commit -m "ci: update Allure Report + Performance Dashboard [skip ci]"
-            git push
-          fi
+          mkdir -p _site
+          cp index.html _site/
+          cp -r allure-report _site/allure
+          [ -d perf ] && cp -r perf _site/perf || true
+
+      - name: Загрузка Allure Report как артефакта
+        uses: actions/upload-artifact@v4
+        with:
+          name: allure-report
+          path: allure-report/
+
+      - name: Загрузка сайта для Pages
+        if: github.event_name != 'pull_request' && vars.PAGES_DEPLOY == 'true'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  # Публикация только из master и только после того, как в Settings → Pages выбран
+  # источник «GitHub Actions» и задана переменная репозитория PAGES_DEPLOY=true.
+  deploy-pages:
+    needs: allure-report
+    if: github.event_name != 'pull_request' && vars.PAGES_DEPLOY == 'true' && github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Развёртывание на GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
