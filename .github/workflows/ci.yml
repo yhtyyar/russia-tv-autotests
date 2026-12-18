@@ -1,7 +1,7 @@
 name: Test Automation CI
 
 # На push/PR идут lint, unit и integration. Браузерные E2E/mobile против живого сайта
-# (его anti-bot блокирует IP GitHub-раннеров) — по расписанию и вручную.
+# (его anti-bot блокирует IP GitHub-раннеров) — только вручную; по расписанию — lint, unit, integration.
 
 on:
   push:
@@ -121,7 +121,7 @@ jobs:
 
   e2e-tests:
     runs-on: ubuntu-latest
-    if: (inputs.suite || 'all') == 'e2e' || ((inputs.suite || 'all') == 'all' && github.event_name != 'push' && github.event_name != 'pull_request')
+    if: (inputs.suite || 'all') == 'e2e' || ((inputs.suite || 'all') == 'all' && github.event_name == 'workflow_dispatch')
     timeout-minutes: 30
     strategy:
       fail-fast: false
@@ -198,7 +198,7 @@ jobs:
 
   mobile-tests:
     runs-on: ubuntu-latest
-    if: (inputs.suite || 'all') == 'mobile' || ((inputs.suite || 'all') == 'all' && github.event_name != 'push' && github.event_name != 'pull_request')
+    if: (inputs.suite || 'all') == 'mobile' || ((inputs.suite || 'all') == 'all' && github.event_name == 'workflow_dispatch')
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
