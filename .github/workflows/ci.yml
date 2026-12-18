@@ -1,5 +1,8 @@
 name: Test Automation CI
 
+# На push/PR идут lint, unit и integration. Браузерные E2E/mobile против живого сайта
+# (его anti-bot блокирует IP GitHub-раннеров) — по расписанию и вручную.
+
 on:
   push:
     branches: [master]
@@ -118,7 +121,8 @@ jobs:
 
   e2e-tests:
     runs-on: ubuntu-latest
-    if: (inputs.suite || 'all') == 'e2e' || (inputs.suite || 'all') == 'all'
+    if: (inputs.suite || 'all') == 'e2e' || ((inputs.suite || 'all') == 'all' && github.event_name != 'push' && github.event_name != 'pull_request')
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
@@ -194,7 +198,8 @@ jobs:
 
   mobile-tests:
     runs-on: ubuntu-latest
-    if: (inputs.suite || 'all') == 'mobile' || (inputs.suite || 'all') == 'all'
+    if: (inputs.suite || 'all') == 'mobile' || ((inputs.suite || 'all') == 'all' && github.event_name != 'push' && github.event_name != 'pull_request')
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - name: Установка Python

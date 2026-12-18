@@ -276,9 +276,10 @@ make coverage       # htmlcov/index.html
 
 ## CI/CD
 
-Запуск: автоматически при push и PR в `master`, раз в сутки по расписанию и вручную —
-**Actions → Test Automation CI → Run workflow** (`workflow_dispatch`). Тесты идут против живого сайта,
-поэтому E2E/mobile/integration перезапускают упавшие тесты (`--reruns 2`).
+Запуск: при push и PR в `master` — lint, unit, integration; раз в сутки по расписанию — все наборы;
+вручную — **Actions → Test Automation CI → Run workflow** (`workflow_dispatch`). Тесты идут против живого сайта,
+поэтому integration/E2E/mobile перезапускают упавшие тесты (`--reruns 2`). Браузерные E2E/mobile не гоняются на
+push/PR: anti-bot сайта блокирует IP GitHub-раннеров, и прогон не укладывается в разумное время.
 
 
 | Suite         | Что запускается                                                                |
