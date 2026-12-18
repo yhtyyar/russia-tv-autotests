@@ -47,7 +47,7 @@ jobs:
     runs-on: ubuntu-latest
     if: (inputs.suite || 'all') == 'lint' || (inputs.suite || 'all') == 'all'
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Установка Python
         uses: actions/setup-python@v5
         with:
@@ -67,7 +67,7 @@ jobs:
     runs-on: ubuntu-latest
     if: (inputs.suite || 'all') == 'unit' || (inputs.suite || 'all') == 'all'
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Установка Python
         uses: actions/setup-python@v5
         with:
@@ -95,7 +95,7 @@ jobs:
     runs-on: ubuntu-latest
     if: (inputs.suite || 'all') == 'integration' || (inputs.suite || 'all') == 'all'
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Установка Python
         uses: actions/setup-python@v5
         with:
@@ -128,7 +128,7 @@ jobs:
       matrix:
         browser: ["${{ inputs.browser || 'chromium' }}"]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Установка Python
         uses: actions/setup-python@v5
         with:
@@ -201,7 +201,7 @@ jobs:
     if: (inputs.suite || 'all') == 'mobile' || ((inputs.suite || 'all') == 'all' && github.event_name == 'workflow_dispatch')
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Установка Python
         uses: actions/setup-python@v5
         with:
@@ -256,7 +256,7 @@ jobs:
     needs: [unit-tests, integration-tests, e2e-tests, mobile-tests]
     if: always()
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Установка Allure CLI
         run: npm install -g allure-commandline
