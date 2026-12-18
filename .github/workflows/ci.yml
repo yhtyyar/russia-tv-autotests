@@ -360,7 +360,7 @@ jobs:
   # источник «GitHub Actions» и задана переменная репозитория PAGES_DEPLOY=true.
   deploy-pages:
     needs: allure-report
-    if: github.event_name != 'pull_request' && vars.PAGES_DEPLOY == 'true' && github.ref == 'refs/heads/master'
+    if: always() && needs.allure-report.result == 'success' && github.event_name != 'pull_request' && vars.PAGES_DEPLOY == 'true' && github.ref == 'refs/heads/master'
     runs-on: ubuntu-latest
     permissions:
       pages: write
