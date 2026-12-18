@@ -1,7 +1,6 @@
 """Расширенный анализ мобильной версии russia-tv.online."""
 
 import asyncio
-import json
 
 from playwright.async_api import async_playwright
 

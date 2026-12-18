@@ -55,7 +55,7 @@ jobs:
 
       - name: Установка axe-core
         if: github.event.inputs.suite == 'e2e'
-        run: npm ci
+        run: npm install --no-audit --no-fund
 
       - name: Запуск тестов и генерация Allure-результатов
         run: |

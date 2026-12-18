@@ -170,7 +170,7 @@ async def analyze() -> None:
             href = await first.get_attribute("href")
             await page.goto(f"{BASE_URL}{href.lstrip('/')}", wait_until="networkidle")
             await page.screenshot(path="reports/screenshots/mobile_channel_page.png", full_page=True)
-            print(f"Скриншот страницы канала сохранён: reports/screenshots/mobile_channel_page.png")
+            print("Скриншот страницы канала сохранён: reports/screenshots/mobile_channel_page.png")
 
             # Проверка элементов на странице канала
             channel_name = await page.query_selector("h1")
