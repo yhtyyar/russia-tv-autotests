@@ -17,7 +17,6 @@
 Профессиональный фреймворк автоматизированного тестирования для [russia-tv.online](https://russia-tv.online/) — телепрограммы на Nuxt.js SPA.
 
 **[Allure-отчётность](https://yhtyyar.github.io/russia-tv-autotests/allure/)** — тренды, скриншоты, история прогонов.  
-**[Performance Dashboard](https://yhtyyar.github.io/russia-tv-autotests/perf/)** — Core Web Vitals, история метрик, отклонения.
 
 <p align="center">
   <a href="https://yhtyyar.github.io/russia-tv-autotests/allure/">
@@ -268,19 +267,18 @@ make coverage       # htmlcov/index.html
 
 **`https://yhtyyar.github.io/russia-tv-autotests/allure/`**
 
-Живой отчёт с трендами, скриншотами и историей прогонов. Обновляется автоматически после каждого CI-прогона.
-
-### Performance Dashboard
-
-**`https://yhtyyar.github.io/russia-tv-autotests/perf/`**
-
-Core Web Vitals (LCP, CLS, FCP, TTFB) с историей прогонов, трендами и сравнением с бюджетом. Обновляется автоматически.
+Отчёт с трендами, скриншотами и историей прогонов. Генерируется в CI (в git не хранится); каждый прогон CI
+также прикладывает его артефактом `allure-report`. Автопубликация на Pages включается переменной репозитория
+`PAGES_DEPLOY=true` и источником Pages «GitHub Actions»; вместе с отчётом публикуется Performance Dashboard
+(`/perf/`: Core Web Vitals, история метрик).
 
 ---
 
 ## CI/CD
 
-Запуск: **Actions → Test Automation CI → Run workflow** (`workflow_dispatch`)
+Запуск: автоматически при push и PR в `master`, раз в сутки по расписанию и вручную —
+**Actions → Test Automation CI → Run workflow** (`workflow_dispatch`). Тесты идут против живого сайта,
+поэтому E2E/mobile/integration перезапускают упавшие тесты (`--reruns 2`).
 
 
 | Suite         | Что запускается                                                                |
