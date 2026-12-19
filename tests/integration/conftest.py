@@ -32,7 +32,9 @@ async def fetch() -> AsyncGenerator[Fetch, None]:
                 )
             blocked = detect_antibot(response.text)
             if blocked:
-                pytest.skip(f"Сайт вернул {blocked} вместо {path} — проверять нечего (IP заблокирован)")
+                pytest.skip(
+                    f"Сайт вернул {blocked} вместо {path} — проверять нечего (IP заблокирован)"
+                )
             return response
 
         yield _fetch
