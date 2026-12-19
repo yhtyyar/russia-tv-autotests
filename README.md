@@ -17,6 +17,7 @@
 Профессиональный фреймворк автоматизированного тестирования для [russia-tv.online](https://russia-tv.online/) — телепрограммы на Nuxt.js SPA.
 
 **[Allure-отчётность](https://yhtyyar.github.io/russia-tv-autotests/allure/)** — тренды, скриншоты, история прогонов.  
+В CI идут unit и integration; e2e и mobile запускаются вручную (`workflow_dispatch`), потому что сайт блокирует серверы GitHub.
 
 <p align="center">
   <a href="https://yhtyyar.github.io/russia-tv-autotests/allure/">
