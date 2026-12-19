@@ -101,6 +101,7 @@ markers = [
     "mobile: Mobile viewport tests (iPhone 14 Pro)",
     "yandex: Yandex Browser specific tests",
     "chaos: Chaos engineering and resilience tests",
+    "component: Page Object tests on saved HTML fixtures (no live site)",
 ]
 
 [tool.bandit]

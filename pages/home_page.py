@@ -2,6 +2,8 @@
 
 from typing import TypedDict
 
+from playwright.async_api import Locator
+
 from core.base_page import BasePage
 from core.self_healing import SelfHealingLocator
 
@@ -47,6 +49,10 @@ class HomePage(BasePage):
     _BURGER_MENU_CLOSE = "button[aria-label='Закрыть меню']"
     _BURGER_MENU_ITEMS = "header ~ nav a, [role='dialog'] a, .menu a, [class*='drawer'] a, nav a"
     _BURGER_MENU_OVERLAY = "[class*='drawer'], [role='dialog'], nav, [class*='menu-overlay']"
+    # Клиентский фильтр поиска срабатывает с задержкой. Ждать по времени нужно только там,
+    # где проверяется ОТСУТСТВИЕ изменения (пустое состояние не появилось): у такого
+    # события нет сигнала, которого можно дождаться через expect.
+    SEARCH_DEBOUNCE_MS = 1000
 
     async def expect_channels_loaded(self, timeout: int = 30000) -> None:
         """Ожидание появления карточек каналов.
@@ -66,15 +72,22 @@ class HomePage(BasePage):
         Returns:
             Список ChannelInfo с данными каналов.
         """
-        cards = await self.page.query_selector_all(self._CHANNEL_CARDS)
         channels: list[ChannelInfo] = []
-        for card in cards:
-            text = await card.inner_text() or ""
+        for card in await self.visible_channel_cards().all():
+            text = await card.inner_text()
             lines = [line.strip() for line in text.split("\n") if line.strip()]
             name = lines[-1] if lines else ""
             program = lines[0] if len(lines) > 1 else ""
             channels.append({"name": name, "program": program})
         return channels
+
+    def visible_channel_cards(self) -> Locator:
+        """Локатор видимых карточек каналов (скрытые фильтром не входят) — для expect."""
+        return self.page.locator(self._CHANNEL_CARDS).filter(visible=True)
+
+    async def wait_search_debounce(self) -> None:
+        """Выждать окно debounce поиска перед проверкой, что что-то НЕ изменилось."""
+        await self.page.wait_for_timeout(self.SEARCH_DEBOUNCE_MS)
 
     async def get_categories(self) -> list[str]:
         """Получить список названий жанровых категорий со страницы.

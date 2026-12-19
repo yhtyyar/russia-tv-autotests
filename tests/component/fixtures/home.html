@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<!--
+  Упрощённая разметка главной russia-tv.online: только те элементы и атрибуты,
+  на которые опираются локаторы HomePage/BasePage (сверено с живым сайтом, см. CLAUDE.md).
+  Поиск фильтрует карточки с задержкой (debounce), как клиентская фильтрация на сайте.
+-->
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <title>Телепрограмма передач на сегодня</title>
+  <meta name="description" content="Программа передач всех каналов">
+  <meta property="og:title" content="Телепрограмма">
+  <link rel="canonical" href="https://russia-tv.online/">
+</head>
+<body>
+  <header>
+    <a href="/">Главная</a>
+    <a href="/epg">Телепрограмма</a>
+    <input type="text" placeholder="Введите название телеканала">
+  </header>
+  <ul>
+    <li data-test="category-button"> Популярное </li>
+    <li data-test="category-button">Все</li>
+    <li data-test="category-button">Спорт</li>
+    <li data-test="category-button">Популярное</li>
+  </ul>
+  <main id="channels">
+    <a href="/1kanal?region=21"><div>Новости</div><div>Первый канал</div></a>
+    <a href="/russia1?region=21"><div>Вести</div><div>Россия 1</div></a>
+    <a href="/matchtv?region=21"><div>Футбол. Live</div><div>Матч ТВ</div></a>
+  </main>
+  <p data-test="channel-search-empty" hidden>Ничего не найдено</p>
+  <div data-test="cookie-description">
+    Мы используем cookie
+    <button data-test="cookie-agree-button">Согласен</button>
+  </div>
+  <footer>
+    <a href="/faq/">Вопросы и ответы</a>
+    <a href="/terms-of-use"> Пользовательское соглашение </a>
+  </footer>
+  <script>
+    const input = document.querySelector("header input");
+    const cards = [...document.querySelectorAll("#channels a")];
+    const empty = document.querySelector("[data-test='channel-search-empty']");
+    let timer;
+    input.addEventListener("input", () => {
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        const q = input.value.trim().toLowerCase();
+        let shown = 0;
+        for (const card of cards) {
+          const match = card.textContent.toLowerCase().includes(q);
+          card.hidden = !match;
+          shown += match;
+        }
+        empty.hidden = shown > 0;
+      }, 300);
+    });
+    document.querySelector("[data-test='cookie-agree-button']").addEventListener("click", () => {
+      document.querySelector("[data-test='cookie-description']").remove();
+    });
+  </script>
+</body>
+</html>
