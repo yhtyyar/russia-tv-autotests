@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 from allure_commons.types import Severity
-from playwright.async_api import Page
+from playwright.async_api import Page, expect
 
 import allure
 from pages.home_page import HomePage
@@ -45,10 +45,14 @@ async def test_search_equivalence_partitioning(page: Page, query: str, should_ha
         pytest.skip("Search input not visible")
 
     await home.search(query)
-    await page.wait_for_timeout(1000)  # debounce клиентской фильтрации по вводу
 
-    empty_visible = await home.is_empty_state_visible()
     if should_have_results:
-        assert not empty_visible, f"Запрос '{query}' неожиданно показал пустой результат"
+        # Проверяем отсутствие события — нужно окно наблюдения, дождаться нечего
+        await home.wait_search_debounce()
+        assert (
+            not await home.is_empty_state_visible()
+        ), f"Запрос '{query}' неожиданно показал пустой результат"
     else:
-        assert empty_visible, f"Запрос '{query}' должен показывать пустой результат поиска"
+        await expect(
+            page.locator(home.EMPTY_STATE), f"Запрос '{query}' должен показывать пустой результат"
+        ).to_be_visible()
