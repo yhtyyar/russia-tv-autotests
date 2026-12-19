@@ -290,7 +290,7 @@ make coverage       # htmlcov/index.html
 
 ## CI/CD
 
-Запуск: при push и PR в `master` и раз в сутки по расписанию — lint, unit, component, integration;
+Запуск: при push и PR в `master` — lint, unit, component, integration;
 вручную — **Actions → Test Automation CI → Run workflow** (`workflow_dispatch`), там же e2e и mobile.
 Integration/E2E/mobile ходят на живой сайт и перезапускают упавшие тесты (`--reruns 2`). Браузерные E2E/mobile
 не гоняются автоматически: anti-bot сайта блокирует IP GitHub-раннеров. Smoke в CI не входит — запускается локально.
