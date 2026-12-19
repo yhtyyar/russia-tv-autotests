@@ -75,12 +75,11 @@ class TestMobileHomePage:
         await expect(search_input).to_be_visible()
         await search_input.fill("Первый")
         await mobile_page.keyboard.press("Enter")
-        # networkidle не наступает из-за фоновых запросов метрик/рекламы
-        await mobile_page.wait_for_timeout(3000)
-
-        # Проверить результаты
-        results = await home.get_visible_channels()
-        assert len(results) > 0, "Результаты поиска не отображаются на мобильном"
+        # Ждём хотя бы одну видимую карточку вместо паузы в 3 с
+        # (networkidle не наступает из-за фоновых запросов метрик/рекламы)
+        await expect(
+            home.visible_channel_cards().first, "Результаты поиска не отображаются на мобильном"
+        ).to_be_visible()
 
         # Закрыть overlay
         await home.close_mobile_search()

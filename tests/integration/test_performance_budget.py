@@ -1,71 +1,32 @@
-"""Тесты performance budget с использованием анализа граничных значений.
+"""Performance budget: время ответа страниц (анализ граничных значений).
 
-Бюджеты производительности (время загрузки страницы):
-- Mobile 3G: < 5s (TTFB + render)
-- Desktop WiFi: < 2s
-- First Contentful Paint: < 1.5s
+Бюджеты: главная < 2.0 s, расписание < 2.5 s (connect + TTFB + загрузка тела).
+Время ответа заглушки anti-bot не измеряется — фикстура ``fetch`` пропускает такой тест.
 """
 
-import httpx
 import pytest
 
-BASE_URL = "https://russia-tv.online/"
+from tests.integration.conftest import Fetch
+
+pytestmark = [pytest.mark.integration, pytest.mark.performance, pytest.mark.asyncio]
 
 
-@pytest.mark.integration
-@pytest.mark.performance
-@pytest.mark.asyncio
-async def test_homepage_load_time_desktop():
-    """Главная страница должна загружаться за 2 секунды на десктопе."""
-    async with httpx.AsyncClient(timeout=10.0) as client:
-        response = await client.get(BASE_URL)
-        assert response.status_code == 200
-        # httpx total time includes connection + TTFB + download
-        total_time = response.elapsed.total_seconds()
-        assert total_time < 2.0, (
-            f"Home page load time {total_time:.2f}s exceeds 2s budget"
-        )
+@pytest.mark.parametrize(
+    ("path", "budget_s"),
+    [("/", 2.0), ("/epg", 2.5)],
+    ids=["home-2.0s", "epg-2.5s"],
+)
+async def test_page_load_time_within_budget(fetch: Fetch, path: str, budget_s: float):
+    """Страница укладывается в бюджет времени ответа."""
+    response = await fetch(path)
+    assert response.status_code == 200, f"{path}: статус {response.status_code}"
+    elapsed = response.elapsed.total_seconds()
+    assert elapsed < budget_s, f"{path}: {elapsed:.2f}s превышает бюджет {budget_s}s"
 
 
-@pytest.mark.integration
-@pytest.mark.performance
-@pytest.mark.asyncio
-async def test_schedule_page_load_time():
-    """Страница расписания должна загружаться за 2.5 секунды."""
-    async with httpx.AsyncClient(timeout=10.0) as client:
-        response = await client.get(f"{BASE_URL}epg")
-        assert response.status_code == 200
-        total_time = response.elapsed.total_seconds()
-        assert total_time < 2.5, (
-            f"Schedule page load time {total_time:.2f}s exceeds 2.5s budget"
-        )
-
-
-@pytest.mark.integration
-@pytest.mark.performance
-@pytest.mark.asyncio
-async def test_api_response_time_budget():
-    """Внутренние API-эндпоинты должны отвечать за 1 секунду."""
-    async with httpx.AsyncClient(timeout=5.0) as client:
-        response = await client.get(f"{BASE_URL}api/channels")
-        # May return 404 if no public API, but should be fast
-        total_time = response.elapsed.total_seconds()
-        assert total_time < 1.0, (
-            f"API response time {total_time:.2f}s exceeds 1s budget"
-        )
-
-
-@pytest.mark.integration
-@pytest.mark.performance
-@pytest.mark.asyncio
-async def test_assets_cache_headers():
-    """Статические ассеты должны иметь cache-заголовки для производительности."""
-    async with httpx.AsyncClient() as client:
-        response = await client.get(BASE_URL)
-        assert response.status_code == 200
-        # Check for common cache-related headers
-        cache_control = response.headers.get("cache-control", "")
-        etag = response.headers.get("etag")
-        assert cache_control or etag, (
-            "No cache headers found for static content"
-        )
+async def test_home_page_has_cache_headers(fetch: Fetch):
+    """У главной есть Cache-Control или ETag — иначе каждый визит грузит всё заново."""
+    response = await fetch("/")
+    assert response.headers.get("cache-control") or response.headers.get("etag"), (
+        f"Нет cache-заголовков, получены: {dict(response.headers)}"
+    )

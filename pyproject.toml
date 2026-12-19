@@ -28,6 +28,7 @@ dependencies = [
     "allure-pytest>=2.13",
     "pydantic>=2.7",
     "pydantic-settings>=2.3",
+    "defusedxml>=0.7",
     "Pillow>=10.0",
     "pytest-rerunfailures>=14.0",
 ]
@@ -100,6 +101,7 @@ markers = [
     "mobile: Mobile viewport tests (iPhone 14 Pro)",
     "yandex: Yandex Browser specific tests",
     "chaos: Chaos engineering and resilience tests",
+    "component: Page Object tests on saved HTML fixtures (no live site)",
 ]
 
 [tool.bandit]

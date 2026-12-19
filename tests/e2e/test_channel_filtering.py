@@ -2,7 +2,7 @@
 
 import pytest
 from allure_commons.types import Severity
-from playwright.async_api import Page
+from playwright.async_api import Page, expect
 
 import allure
 from pages.home_page import HomePage
@@ -26,7 +26,8 @@ async def test_filter_by_category_shows_results(page: Page):
     before = await home.get_visible_channels()
 
     await home.select_category("Спорт")
-    await page.wait_for_timeout(1000)
+    # Ждём, пока фильтр применится (число карточек изменится), а не фиксированную секунду
+    await expect(home.visible_channel_cards()).not_to_have_count(len(before))
 
     after = await home.get_visible_channels()
     assert len(after) > 0, "После выбора категории 'Спорт' список каналов пуст"

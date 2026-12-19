@@ -87,7 +87,7 @@ async def test_enter_key_activates_search(page: Page):
     await page.focus(selector)
     await page.keyboard.type("Первый")
     await page.keyboard.press("Enter")
-    await page.wait_for_timeout(1000)  # debounce клиентской фильтрации по вводу
+    await home.wait_search_debounce()  # проверяем, что пустое состояние НЕ появилось
 
     assert (
         not await home.is_empty_state_visible()

@@ -53,7 +53,7 @@ async def test_search_functionality(page: Page):
     await home.expect_channels_loaded(timeout=15000)
 
     await home.search("Первый")
-    await page.wait_for_timeout(1000)  # debounce клиентской фильтрации по вводу
+    await home.wait_search_debounce()  # проверяем, что пустое состояние НЕ появилось
 
     assert not await home.is_empty_state_visible(), "Поиск 'Первый' неожиданно не дал результатов"
     screenshot_path = await capture_full_page(page, "search_results")

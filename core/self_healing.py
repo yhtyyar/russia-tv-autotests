@@ -17,11 +17,17 @@ Usage in Page Object:
 """
 
 import logging
+import re
 from typing import Protocol
 
 from playwright.async_api import Locator, Page
 
 logger = logging.getLogger("russia_tv_tests.self_healing")
+
+# [attr='v'], [attr*="v"], [attr^=v] … → имя атрибута и значение без кавычек
+_ATTR_SELECTOR = re.compile(
+    r"\[(?P<attr>[\w-]+)[~|^$*]?=\s*(?P<q>['\"]?)(?P<value>[^'\"\]]+)(?P=q)\s*\]"
+)
 
 
 class FallbackStrategy(Protocol):
@@ -36,11 +42,10 @@ class CssPartialMatchFallback:
     """Try partial CSS class match."""
 
     async def try_find(self, page: Page, selector: str) -> Locator | None:
-        if "[" not in selector or "]" not in selector:
+        match = _ATTR_SELECTOR.search(selector)
+        if match is None:
             return None
-        # Extract attribute name, e.g. aria-label
-        attr = selector.split("[")[1].split("=")[0]
-        value = selector.split("=")[1].strip("'\"") if "=" in selector else ""
+        attr, value = match.group("attr"), match.group("value")
         # Try partial match
         partial = f"[{attr}*='{value}' i]"
         loc = page.locator(partial)
@@ -60,7 +65,9 @@ class TextContentFallback:
             texts.append(text)
         # Try has-text selector
         for text in texts:
-            loc = page.locator(f"*:has-text('{text}')")
+            # get_by_text находит сам элемент с текстом, а не <html>/<body>,
+            # которые тоже «содержат» его (как было с *:has-text).
+            loc = page.get_by_text(text)
             if await loc.count() > 0:
                 return loc.first
         return None
