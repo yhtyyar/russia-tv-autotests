@@ -364,7 +364,9 @@ jobs:
           cp allure/categories.json allure-results/ || true
           cp allure/environment.properties allure-results/ || true
           # Подставляем реальные значения окружения
-          sed -i -e 's|${BRANCH}|'"$REF_NAME"'|g' -e 's|${COMMIT}|'"$SHA"'|g' allure-results/environment.properties
+          PLAYWRIGHT=$(grep -A1 '^name = "playwright"$' uv.lock | sed -n 's/^version = "\(.*\)"/\1/p')
+          sed -i -e 's|${BRANCH}|'"$REF_NAME"'|g' -e 's|${COMMIT}|'"$SHA"'|g' \
+            -e 's|${PLAYWRIGHT}|'"$PLAYWRIGHT"'|g' allure-results/environment.properties
         env:
           REF_NAME: ${{ github.ref_name }}
           SHA: ${{ github.sha }}
