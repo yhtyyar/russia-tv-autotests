@@ -14,10 +14,10 @@
 
 ---
 
-Профессиональный фреймворк автоматизированного тестирования для [russia-tv.online](https://russia-tv.online/) — телепрограммы на Nuxt.js SPA.
+Фреймворк автоматизированного тестирования для [russia-tv.online](https://russia-tv.online/) — телепрограммы на Nuxt.js SPA.
 
 **[Allure-отчётность](https://yhtyyar.github.io/russia-tv-autotests/allure/)** — тренды, скриншоты, история прогонов.  
-В CI идут unit и integration; e2e и mobile запускаются вручную (`workflow_dispatch`), потому что сайт блокирует серверы GitHub.
+В CI идут lint, unit, component и integration; e2e и mobile запускаются вручную (`workflow_dispatch`), потому что сайт блокирует серверы GitHub.
 
 <p align="center">
   <a href="https://yhtyyar.github.io/russia-tv-autotests/allure/">
@@ -29,8 +29,11 @@
 
 ## Возможности
 
-- ✅ **121 тест** — smoke, unit, integration, e2e, mobile
+- ✅ **144 теста** (127 функций + параметризация) — smoke, unit, component, integration, e2e, mobile
 - ✅ **Page Object Model** с self-healing локаторами (автоматический fallback при поломке селектора)
+- ✅ **Компонентные тесты POM** — page objects на сохранённой HTML-разметке через `page.route`, без живого сайта; идут в CI
+- ✅ **Контрактные проверки** — robots.txt и sitemap index разбираются в pydantic-модели и проверяются по схеме
+- ✅ **Честные пропуски** — если сайт отдал заглушку anti-bot, тест пропускается с причиной, а не «проходит» на ней
 - ✅ **Chaos-инжиниринг** — блокировка API/CDN, CPU throttling, офлайн-режим
 - ✅ **Cross-browser** — Chromium, Firefox, WebKit, Яндекс Браузер, BrowserStack/Sauce Labs
 - ✅ **Mobile** — реальная эмуляция устройства (iPhone 14 Pro), а не просто resize вьюпорта
@@ -88,10 +91,11 @@ russia-tv-tests/
 ├── pages/           # Page Objects + компоненты (Home, Schedule, Channel, Category, Navigation)
 ├── tests/
 │   ├── smoke/       # Быстрая проверка критических путей (< 2 мин)
-│   ├── unit/        # Изолированные тесты (дата-хелперы, утилиты, исключения)
-│   ├── integration/ # Доступность сайта и performance budget
+│   ├── unit/        # Изолированные тесты (дата-хелперы, разборщики robots/sitemap, детектор anti-bot)
+│   ├── component/   # Page Objects и self-healing на HTML-фикстурах (браузер, но без сайта)
+│   ├── integration/ # HTTP: доступность, performance budget, контракты robots.txt/sitemap
 │   └── e2e/         # Браузерные тесты: UX, SEO, a11y, тёмная тема, клавиатура
-├── utils/           # Скриншоты, форматирование дат, сравнение изображений
+├── utils/           # Скриншоты, даты, сравнение изображений, разбор sitemap, детектор anti-bot
 ├── test_data/       # JSON тестовые данные
 └── reports/         # Allure-результаты, скриншоты, HTML-отчёты, JUnit XML
 ```
@@ -106,23 +110,30 @@ russia-tv-tests/
 4. **SOLID** — одна ответственность на класс
 5. **Безопасность** — Bandit SAST в CI
 6. **Наблюдаемость** — Allure + скриншоты + логи
-7. **Стабильность** — explicit waits вместо фиксированных пауз
-8. **CI/CD по требованию** — `workflow_dispatch`
+7. **Стабильность** — ожидания через `expect` вместо фиксированных пауз; пауза осталась только там, где
+   проверяется, что событие *не* произошло (`HomePage.wait_search_debounce`)
+8. **Тесты не зависят от блокировки там, где это возможно** — логика POM проверяется на фикстурах,
+   HTTP-тесты распознают заглушку anti-bot (`utils/antibot.py`) и пропускаются с причиной
 
 ---
 
 ## Анализ тестового набора
 
 
-| Набор      | Файлы | Тесты | Длительность | Назначение                                       | Техника                                                                                                                  |
-| --------------- | ---------- | ---------- | ------------------------ | ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| **Smoke**       | 1          | 4          | ~30 s                    | Критические пути                            | —                                                                                                                              |
-| **Unit**        | 2          | 18         | < 1 s                    | Чистая логика                                  | —                                                                                                                              |
-| **Integration** | 2          | 8          | ~10 s                    | Доступность сайта, performance budget      | Граничные значения                                                                                             |
-| **E2E**         | 19         | 77         | ~120 s                   | Браузерная автоматизация, chaos-инжиниринг            | Эквивалентное разбиение, диаграмма состояний, предугадывание ошибок |
-| **Mobile**      | 2          | 14         | ~90 s                    | Мобильный viewport, touch, SPA навигация | Попарное тестирование                                                                                       |
+| Набор           | Файлы | Тесты | Где идёт            | Назначение                                                  | Техника                                                               |
+| --------------- | ----- | ----- | ------------------- | ----------------------------------------------------------- | --------------------------------------------------------------------- |
+| **Smoke**       | 1     | 4     | вручную             | Критические пути                                            | —                                                                     |
+| **Unit**        | 3     | 30    | CI (push/PR/cron)   | Утилиты, разборщики robots/sitemap, детектор anti-bot       | Эквивалентное разбиение                                               |
+| **Component**   | 1     | 11    | CI (push/PR/cron)   | Page Objects и self-healing на HTML-фикстурах               | —                                                                     |
+| **Integration** | 3     | 8     | CI (push/PR/cron)   | Доступность, performance budget, контракты robots/sitemap   | Граничные значения                                                    |
+| **E2E**         | 19    | 77    | вручную             | Браузерная автоматизация, chaos-инжиниринг                  | Эквивалентное разбиение, диаграмма состояний, предугадывание ошибок   |
+| **Mobile**      | 2     | 14    | вручную             | Мобильный viewport, touch, SPA навигация                    | Попарное тестирование                                                 |
 
-**Итого**: 121 тест.
+**Итого**: 144 теста (127 тестовых функций, остальное — параметризация); в CI — 49.
+
+Из CI сайт почти всегда отдаёт JS-challenge, поэтому integration-тесты страниц там обычно пропускаются
+(причина видна в Allure, категория «Сайт заблокировал запрос»); robots.txt и sitemap.xml защита не закрывает —
+их контракты проверяются в каждом прогоне.
 
 ---
 
@@ -143,6 +154,7 @@ russia-tv-tests/
 | ------------------------------- | ------------------------------------------------ |
 | `@pytest.mark.smoke`            | Sanity-проверка                          |
 | `@pytest.mark.unit`             | Изолированные тесты            |
+| `@pytest.mark.component`        | POM на HTML-фикстурах, без сайта |
 | `@pytest.mark.integration`      | Интеграция                             |
 | `@pytest.mark.e2e`              | Браузерная автоматизация  |
 | `@pytest.mark.visual`           | Визуальная регрессия          |
@@ -182,6 +194,7 @@ cp .env.example .env
 # Основные наборы
 make smoke          # Sanity (< 2 мин)
 make unit           # Изолированные тесты
+make component      # POM на HTML-фикстурах (нужен только Chromium)
 make integration    # Доступность + performance
 make e2e            # Браузерная автоматизация
 make mobile         # iPhone 14 Pro viewport
@@ -277,17 +290,18 @@ make coverage       # htmlcov/index.html
 
 ## CI/CD
 
-Запуск: при push и PR в `master` — lint, unit, integration; раз в сутки по расписанию — все наборы;
-вручную — **Actions → Test Automation CI → Run workflow** (`workflow_dispatch`). Тесты идут против живого сайта,
-поэтому integration/E2E/mobile перезапускают упавшие тесты (`--reruns 2`). Браузерные E2E/mobile не гоняются на
-push/PR: anti-bot сайта блокирует IP GitHub-раннеров, и прогон не укладывается в разумное время.
+Запуск: при push и PR в `master` и раз в сутки по расписанию — lint, unit, component, integration;
+вручную — **Actions → Test Automation CI → Run workflow** (`workflow_dispatch`), там же e2e и mobile.
+Integration/E2E/mobile ходят на живой сайт и перезапускают упавшие тесты (`--reruns 2`). Браузерные E2E/mobile
+не гоняются автоматически: anti-bot сайта блокирует IP GitHub-раннеров. Smoke в CI не входит — запускается локально.
 
 
 | Suite         | Что запускается                                                                |
 | ------------- | -------------------------------------------------------------------------------------------- |
 | `lint`        | Ruff + MyPy + Bandit                                                                         |
 | `unit`        | Быстрый фидбек                                                                  |
-| `integration` | Доступность сайта                                                            |
+| `component`   | Page Objects на HTML-фикстурах (Chromium, без сайта)                            |
+| `integration` | Доступность, performance budget, контракты robots.txt/sitemap                |
 | `e2e`         | Браузерная автоматизация (Chromium / Firefox / WebKit / Яндекс) |
 | `mobile`      | Мобильные тесты                                                                |
 | `all`         | Всё последовательно                                                        |
