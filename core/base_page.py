@@ -70,7 +70,7 @@ class BasePage(ABC):
             raise last_err
 
     async def wait_for_load(
-        self, state: Literal["load", "domcontentloaded", "networkidle"] = "networkidle"
+        self, state: Literal["load", "domcontentloaded", "networkidle"] = "domcontentloaded"
     ) -> None:
         """Ожидание достижения страницей нужного состояния загрузки.
 

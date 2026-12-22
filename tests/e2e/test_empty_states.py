@@ -6,11 +6,14 @@
 - Канал без передач
 """
 
+from urllib.parse import urljoin
+
 import pytest
 from allure_commons.types import Severity
 from playwright.async_api import Page
 
 import allure
+from config.settings import get_settings
 from pages.channel_page import ChannelPage
 from pages.home_page import HomePage
 from pages.schedule_page import SchedulePage
@@ -45,7 +48,7 @@ async def test_search_no_results_shows_empty_state(page: Page):
 @allure.severity(Severity.NORMAL)
 async def test_invalid_category_url_loads_without_crash(page: Page):
     """Переход на несуществующую категорию не должен падать."""
-    response = await page.goto("https://russia-tv.online/category/nonexistent-xyz")
+    response = await page.goto(urljoin(get_settings().base_url, "category/nonexistent-xyz"))
     await skip_if_antibot(page)
     assert response is not None and response.status in (200, 404)
 

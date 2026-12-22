@@ -1,5 +1,8 @@
 .PHONY: install test component lint format pre-commit changelog coverage clean e2e integration unit smoke visual regression regression-flaky error state perf a11y cookie seo footer load-more empty keyboard channel e2e-trace allure allure-html mobile yandex
 
+# Параллельный запуск: тесты независимы, файлы не делят состояние. Отключить: make e2e XDIST=
+XDIST ?= -n auto --dist loadfile
+
 install:
 	uv sync --extra dev
 	uv run playwright install
@@ -30,7 +33,7 @@ unit:
 
 # Компонентные тесты Page Object на HTML-фикстурах (без живого сайта)
 component:
-	uv run pytest tests/component/ -v
+	uv run pytest tests/component/ -v $(XDIST)
 
 # Интеграционные тесты
 integration:
@@ -38,7 +41,7 @@ integration:
 
 # E2E-тесты (браузерная автоматизация)
 e2e:
-	uv run pytest tests/e2e/ -v
+	uv run pytest tests/e2e/ -v $(XDIST)
 
 # Тесты визуальной регрессии (требуются базовые скриншоты)
 visual:
@@ -93,11 +96,11 @@ channel:
 
 # Полная регрессия (unit + integration + e2e, без визуала)
 regression:
-	uv run pytest tests/unit/ tests/integration/ tests/e2e/ -v -m "not visual"
+	uv run pytest tests/unit/ tests/integration/ tests/e2e/ -v -m "not visual" $(XDIST)
 
 # Регрессия с retry для нестабильных тестов (до 2 повторов)
 regression-flaky:
-	uv run pytest tests/unit/ tests/integration/ tests/e2e/ -v -m "not visual" --reruns 2 --reruns-delay 1
+	uv run pytest tests/unit/ tests/integration/ tests/e2e/ -v -m "not visual" --reruns 2 --reruns-delay 1 $(XDIST)
 
 # Быстрая проверка перед коммитом
 test:
@@ -105,11 +108,11 @@ test:
 
 # E2E с Playwright tracing для упавших тестов
 e2e-trace:
-	uv run pytest tests/e2e/ -v --tracing
+	uv run pytest tests/e2e/ -v --tracing $(XDIST)
 
 # Mobile E2E-тесты (iPhone 14 Pro viewport)
 mobile:
-	uv run pytest tests/e2e/ -v -m mobile
+	uv run pytest tests/e2e/ -v -m mobile $(XDIST)
 
 # E2E в Яндекс Браузере (локально, требуется установленный Yandex Browser)
 yandex:

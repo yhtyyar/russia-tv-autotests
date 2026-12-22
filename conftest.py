@@ -3,6 +3,7 @@
 import logging
 import os
 from collections.abc import AsyncGenerator
+from typing import Any
 
 import pytest
 import pytest_asyncio
@@ -34,6 +35,13 @@ def pytest_addoption(parser: pytest.Parser) -> None:
         action="store_true",
         default=False,
         help="Record Playwright traces for failed E2E tests",
+    )
+    parser.addoption(
+        "--video",
+        action="store",
+        default="retain-on-failure",
+        choices=["off", "retain-on-failure"],
+        help="Видео тестов: retain-on-failure (по умолчанию, остаётся только у упавших) или off",
     )
     parser.addoption(
         "--remote-provider",
@@ -69,14 +77,25 @@ def settings() -> Settings:
     return get_settings()
 
 
-@pytest_asyncio.fixture
+# Браузер живёт всю сессию (в каждом xdist-воркере свой), контекст и страница — на тест.
+# Для этого и тесты, и фикстуры работают в одном event loop (loop_scope="session").
+SESSION_LOOP = {"scope": "session", "loop_scope": "session"}
+
+MOBILE_USER_AGENT = (
+    "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) "
+    "AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 "
+    "Mobile/15E148 Safari/604.1"
+)
+
+
+@pytest_asyncio.fixture(**SESSION_LOOP)
 async def playwright_instance() -> AsyncGenerator[Playwright, None]:
-    """Provide Playwright instance for the test."""
+    """Provide Playwright instance for the whole session."""
     async with async_playwright() as pw:
         yield pw
 
 
-@pytest_asyncio.fixture
+@pytest_asyncio.fixture(**SESSION_LOOP)
 async def browser(
     playwright_instance: Playwright, request: pytest.FixtureRequest
 ) -> AsyncGenerator[Browser, None]:
@@ -127,15 +146,16 @@ async def browser(
     await b.close()
 
 
-@pytest_asyncio.fixture
-async def context(
-    browser: Browser, request: pytest.FixtureRequest
+async def _context_with_artifacts(
+    browser: Browser, request: pytest.FixtureRequest, **options: Any
 ) -> AsyncGenerator[BrowserContext, None]:
-    """Provide fresh browser context with video, tracing on failure."""
+    """Контекст на тест: видео пишется всегда, но сохраняется только упавшим тестам;
+    trace (по ``--tracing``) — тоже только упавшим.
+    """
+    video_enabled = request.config.getoption("--video") != "off"
     tracing_enabled = request.config.getoption("--tracing")
     ctx = await browser.new_context(
-        viewport={"width": 1920, "height": 1080},
-        record_video_dir="reports/videos",
+        record_video_dir="reports/videos" if video_enabled else None, **options
     )
     if tracing_enabled:
         await ctx.tracing.start(screenshots=True, snapshots=True, sources=True)
@@ -148,40 +168,10 @@ async def context(
     await ctx.close()
 
 
-@pytest_asyncio.fixture
-async def mobile_context(
-    browser: Browser, request: pytest.FixtureRequest
-) -> AsyncGenerator[BrowserContext, None]:
-    """Provide fresh mobile browser context with video, tracing on failure."""
-    tracing_enabled = request.config.getoption("--tracing")
-    ctx = await browser.new_context(
-        viewport={"width": 390, "height": 844},
-        user_agent=(
-            "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) "
-            "AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 "
-            "Mobile/15E148 Safari/604.1"
-        ),
-        is_mobile=True,
-        has_touch=True,
-        device_scale_factor=3,
-        record_video_dir="reports/videos",
-    )
-    if tracing_enabled:
-        await ctx.tracing.start(screenshots=True, snapshots=True, sources=True)
-    yield ctx
-    if tracing_enabled and request.node.stash.get(FAILED_KEY, False):
-        trace_path = f"reports/traces/{request.node.name}.zip"
-        os.makedirs("reports/traces", exist_ok=True)
-        await ctx.tracing.stop(path=trace_path)
-        allure.attach.file(trace_path, name="trace", attachment_type=allure.attachment_type.ZIP)
-    await ctx.close()
-
-
-@pytest_asyncio.fixture
-async def page(
+async def _page_with_artifacts(
     context: BrowserContext, request: pytest.FixtureRequest
 ) -> AsyncGenerator[Page, None]:
-    """Provide fresh page; save screenshot + video to Allure on failure."""
+    """Страница на тест: при падении — скриншот и видео в Allure, у прошедших видео удаляется."""
     p = await context.new_page()
     yield p
     failed = request.node.stash.get(FAILED_KEY, False)
@@ -197,52 +187,65 @@ async def page(
             )
         except Exception as exc:
             logger.warning("Screenshot failed: %s", exc)
+    await p.close()  # файл видео финализируется только после закрытия страницы
     if p.video:
         try:
-            video_path = await p.video.path()
-            if video_path and os.path.exists(video_path):
+            if failed:
                 allure.attach.file(
-                    video_path,
+                    await p.video.path(),
                     name="video_recording",
                     attachment_type=allure.attachment_type.WEBM,
                 )
+            else:
+                await p.video.delete()
         except Exception as exc:
-            logger.warning("Video attach failed: %s", exc)
-    await p.close()
+            logger.warning("Video handling failed: %s", exc)
+
+
+@pytest_asyncio.fixture
+async def context(
+    browser: Browser, request: pytest.FixtureRequest
+) -> AsyncGenerator[BrowserContext, None]:
+    """Provide fresh desktop browser context (artifacts only on failure)."""
+    async for ctx in _context_with_artifacts(
+        browser, request, viewport={"width": 1920, "height": 1080}
+    ):
+        yield ctx
+
+
+@pytest_asyncio.fixture
+async def mobile_context(
+    browser: Browser, request: pytest.FixtureRequest
+) -> AsyncGenerator[BrowserContext, None]:
+    """Provide fresh mobile browser context (artifacts only on failure)."""
+    async for ctx in _context_with_artifacts(
+        browser,
+        request,
+        viewport={"width": 390, "height": 844},
+        user_agent=MOBILE_USER_AGENT,
+        is_mobile=True,
+        has_touch=True,
+        device_scale_factor=3,
+    ):
+        yield ctx
+
+
+@pytest_asyncio.fixture
+async def page(
+    context: BrowserContext, request: pytest.FixtureRequest
+) -> AsyncGenerator[Page, None]:
+    """Provide fresh desktop page."""
+    async for p in _page_with_artifacts(context, request):
+        yield p
 
 
 @pytest_asyncio.fixture
 async def mobile_page(
     mobile_context: BrowserContext, request: pytest.FixtureRequest
 ) -> AsyncGenerator[Page, None]:
-    """Provide fresh mobile page; save screenshot + video to Allure on failure."""
-    p = await mobile_context.new_page()
-    yield p
-    failed = request.node.stash.get(FAILED_KEY, False)
-    if failed:
-        os.makedirs("reports/screenshots", exist_ok=True)
-        screenshot_path = f"reports/screenshots/{request.node.name}.png"
-        try:
-            await p.screenshot(path=screenshot_path, full_page=True)
-            allure.attach.file(
-                screenshot_path,
-                name="screenshot_on_failure",
-                attachment_type=allure.attachment_type.PNG,
-            )
-        except Exception as exc:
-            logger.warning("Screenshot failed: %s", exc)
-    if p.video:
-        try:
-            video_path = await p.video.path()
-            if video_path and os.path.exists(video_path):
-                allure.attach.file(
-                    video_path,
-                    name="video_recording",
-                    attachment_type=allure.attachment_type.WEBM,
-                )
-        except Exception as exc:
-            logger.warning("Video attach failed: %s", exc)
-    await p.close()
+    """Provide fresh mobile page."""
+    async for p in _page_with_artifacts(mobile_context, request):
+        yield p
 
 
 @pytest_asyncio.fixture

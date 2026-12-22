@@ -8,11 +8,14 @@
 - Некорректные deep links
 """
 
+from urllib.parse import urljoin
+
 import pytest
 from allure_commons.types import Severity
 from playwright.async_api import Page
 
 import allure
+from config.settings import get_settings
 from pages.home_page import HomePage
 from utils.antibot import skip_if_antibot
 
@@ -25,7 +28,7 @@ from utils.antibot import skip_if_antibot
 @allure.severity(Severity.NORMAL)
 async def test_404_page_shows_content(page: Page):
     """Несуществующий путь должен возвращать 404 или fallback-страницу."""
-    response = await page.goto("https://russia-tv.online/nonexistent-page-12345")
+    response = await page.goto(urljoin(get_settings().base_url, "nonexistent-page-12345"))
     await skip_if_antibot(page)
     assert response is not None and response.status in (
         200,
@@ -45,7 +48,7 @@ async def test_404_page_shows_content(page: Page):
 @allure.severity(Severity.NORMAL)
 async def test_invalid_url_parameter(page: Page):
     """Невалидные query-параметры не должны падать сайт."""
-    response = await page.goto("https://russia-tv.online/?region=invalid_region_999")
+    response = await page.goto(urljoin(get_settings().base_url, "?region=invalid_region_999"))
     await skip_if_antibot(page)
     assert response is not None and response.status == 200
     home = HomePage(page)
@@ -73,7 +76,7 @@ async def test_offline_fallback(page: Page):
     await page.context.set_offline(True)
     try:
         with pytest.raises(Exception, match="ERR_INTERNET_DISCONNECTED"):
-            await page.goto("https://russia-tv.online/", timeout=15000)
+            await page.goto(get_settings().base_url, timeout=15000)
     finally:
         await page.context.set_offline(False)
 

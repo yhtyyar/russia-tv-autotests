@@ -9,6 +9,7 @@ import httpx
 import pytest
 from playwright.async_api import Page
 
+from config.settings import get_settings
 from pages.home_page import HomePage
 from pages.schedule_page import SchedulePage
 from utils.antibot import detect_antibot, skip_reason
@@ -19,7 +20,7 @@ from utils.antibot import detect_antibot, skip_reason
 async def test_site_responds_200():
     """Главная страница должна возвращать HTTP 200."""
     async with httpx.AsyncClient() as client:
-        response = await client.get("https://russia-tv.online/")
+        response = await client.get(get_settings().base_url)
         blocked = detect_antibot(response.text)
         if blocked:
             pytest.skip(skip_reason(blocked, "/"))
