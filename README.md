@@ -311,9 +311,10 @@ make coverage       # htmlcov/index.html
 **`https://yhtyyar.github.io/russia-tv-autotests/allure/`**
 
 Отчёт с трендами, скриншотами и историей прогонов. Генерируется в CI (в git не хранится); каждый прогон CI
-также прикладывает его артефактом `allure-report`. Автопубликация на Pages включается переменной репозитория
-`PAGES_DEPLOY=true` и источником Pages «GitHub Actions»; вместе с отчётом публикуется Performance Dashboard
-(`/perf/`: Core Web Vitals, история метрик).
+также прикладывает его артефактом `allure-report`. Источник Pages в репозитории — **GitHub Actions**
+(Settings → Pages → Source), ветки `gh-pages` нет: публикует job `deploy-pages` (`actions/deploy-pages`) в `ci.yml`
+и workflow `allure-pages.yml`. В `ci.yml` публикация включается переменной репозитория `PAGES_DEPLOY=true`
+и идёт только из `master`; вместе с отчётом публикуется Performance Dashboard (`/perf/`: Core Web Vitals, история метрик).
 
 ---
 
