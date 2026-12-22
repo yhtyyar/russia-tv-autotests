@@ -88,7 +88,7 @@
 ```
 russia-tv-tests/
 ├── config/          # Конфиги окружения, аргументы запуска браузера, Pydantic settings
-├── core/            # BasePage (goto с anti-bot-гардом), BrowserManager, Logger, кастомные исключения
+├── core/            # BasePage (goto с anti-bot-гардом), Logger, кастомные исключения
 ├── pages/           # Page Objects (Home, Schedule, Channel)
 ├── tests/
 │   ├── smoke/       # Быстрая проверка критических путей (< 2 мин)

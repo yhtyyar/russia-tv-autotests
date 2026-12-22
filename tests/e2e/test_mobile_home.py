@@ -96,7 +96,7 @@ class TestMobileHomePage:
         await home.goto()
         await home.expect_channels_loaded()
 
-        names = await home.get_category_names()
+        names = await home.get_categories()
         expected = {"Популярное", "Все", "Эфирные", "Фильмы", "Детям", "Музыка", "Развлечения"}
         found = set(names)
         assert expected & found, f"Категории не найдены: ожидались {expected}, получено {found}"

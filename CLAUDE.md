@@ -10,7 +10,7 @@ Production-ready test automation framework for [russia-tv.online](https://russia
 - **Pattern**: Page Object Model (общая логика — в `core/base_page.py`)
 - **Structure**:
   - `config/` — Settings, browser configs, remote providers
-  - `core/` — BasePage (goto с anti-bot-гардом), BrowserManager, exceptions
+  - `core/` — BasePage (goto с anti-bot-гардом), exceptions
   - `pages/` — Page Objects (HomePage, SchedulePage, ChannelPage)
   - `tests/` — unit / component / integration / smoke / e2e
   - `utils/` — antibot, sitemap, allure_env, date_helpers, screenshot_utils, image_diff

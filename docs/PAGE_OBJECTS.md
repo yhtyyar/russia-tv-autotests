@@ -26,7 +26,7 @@
 
 - `expect_channels_loaded()` — ожидание карточек каналов
 - `get_visible_channels()`, `visible_channel_cards()` — карточки каналов (данные / локатор для `expect`)
-- `get_categories()`, `get_visible_categories()`, `get_category_names()` — жанровые категории
+- `get_categories()` — названия жанровых категорий (без повторов)
 - `select_category(name)` — клик по категории
 - `search_input` — локатор поля поиска; `search(query)` — ввод и Enter; `is_search_visible()` — дождаться поля
 - `wait_search_debounce()` — пауза debounce для проверок «ничего не изменилось»

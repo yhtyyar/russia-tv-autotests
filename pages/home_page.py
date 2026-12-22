@@ -32,15 +32,12 @@ class HomePage(BasePage):
 
     # Селекторы на основе реального russia-tv.online SPA (Nuxt + Tailwind)
     _CHANNEL_CARDS = "a[href*='region=']"
-    _CHANNEL_LOGOS = "img[src*='channel']"
-    _NAV_LINKS = "nav a, header a"
     _SEARCH_INPUT = "input[placeholder*='название телеканала']"
     LOAD_MORE = "button:has-text('Загрузить еще')"
     _FOOTER_LINKS = "footer a"
     # Сверено вручную 2026-07-01 (позже не перепроверялось): жанровые категории — это <li data-test="category-button">
     # внутри горизонтального списка (Популярное, Все, Эфирные, Фильмы, Детям, Музыка, ...).
     _CATEGORY_BUTTONS = "li[data-test='category-button']"
-    _CATEGORY_ITEMS = "li[data-test='category-button']"
     EMPTY_STATE = "[data-test='channel-search-empty']"
     _MOBILE_SEARCH_BUTTON = "button[aria-label='Поиск по каналам']"
     _MOBILE_SEARCH_OVERLAY = "div.fixed.inset-x-0, [class*='search-overlay']"
@@ -92,7 +89,13 @@ class HomePage(BasePage):
         Returns:
             Список текстовых меток категорий (например, ['Популярное', 'Все', 'Спорт', ...]).
         """
-        return await self.get_category_names()
+        items = await self.page.locator(self._CATEGORY_BUTTONS).all()
+        names: list[str] = []
+        for item in items:
+            clean = ((await item.text_content()) or "").strip()
+            if clean and clean not in names:
+                names.append(clean)
+        return names
 
     async def select_category(self, name: str) -> None:
         """Клик по кнопке жанровой категории для фильтрации каналов.
@@ -149,36 +152,6 @@ class HomePage(BasePage):
             href = await link.get_attribute("href") or ""
             result.append({"text": text.strip(), "href": href})
         return result
-
-    async def get_visible_categories(self) -> list[str]:
-        """Получить список видимых кнопок категорий из DOM.
-
-        Returns:
-            Список текстовых меток категорий.
-        """
-        buttons = await self.page.locator(self._CATEGORY_BUTTONS).all()
-        texts = []
-        for btn in buttons:
-            text = await btn.text_content()
-            if text:
-                texts.append(text.strip())
-        return texts
-
-    async def get_category_names(self) -> list[str]:
-        """Получить список категорий из мобильного horizontal-scroll списка.
-
-        Returns:
-            Список названий категорий (например, ['Популярное', 'Все', 'Эфирные']).
-        """
-        items = await self.page.locator(self._CATEGORY_ITEMS).all()
-        names: list[str] = []
-        for item in items:
-            text = await item.text_content()
-            if text:
-                clean = text.strip()
-                if clean and clean not in names:
-                    names.append(clean)
-        return names
 
     async def open_mobile_search(self) -> None:
         """Открыть поисковый overlay на мобильном устройстве (tap по иконке лупы)."""

@@ -14,7 +14,7 @@ async def test_filter_by_category_shows_results(page: Page):
     await home.goto()
     await home.expect_channels_loaded(timeout=15000)
 
-    categories = await home.get_visible_categories()
+    categories = await home.get_categories()
     assert len(categories) > 0, "На главной странице не найдено ни одной категории"
     assert "Спорт" in categories, f"Ожидалась категория 'Спорт', получено: {categories}"
 

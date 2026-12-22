@@ -12,7 +12,6 @@ from playwright.async_api import Browser, BrowserContext, Page, Playwright, asyn
 
 import allure
 from config.settings import Settings, get_settings
-from core.browser_manager import BrowserManager
 from core.logger import setup_logging
 from utils.allure_env import write_environment
 from utils.antibot import SKIP_PREFIX
@@ -65,7 +64,7 @@ def pytest_runtest_makereport(item: pytest.Item, call: pytest.CallInfo[None]) ->
 
 def pytest_sessionfinish(session: pytest.Session) -> None:
     """Записать environment.properties в Allure results (один раз, из xdist-контроллера)."""
-    results_dir = session.config.option.allure_report_dir
+    results_dir = getattr(session.config.option, "allure_report_dir", None)
     if results_dir and not hasattr(session.config, "workerinput"):
         write_environment(Path(results_dir), get_settings())
 
@@ -196,17 +195,21 @@ async def _page_with_artifacts(
             )
         except Exception as exc:
             logger.warning("Screenshot failed: %s", exc)
-    await p.close()  # файл видео финализируется только после закрытия страницы
-    if p.video:
+    pages = list(context.pages)  # основная страница и всплывающие окна теста
+    for page_ in pages:
+        await page_.close()  # файл видео финализируется только после закрытия страницы
+    for page_ in pages:
+        if not page_.video:
+            continue
         try:
             if failed:
                 allure.attach.file(
-                    await p.video.path(),
+                    await page_.video.path(),
                     name="video_recording",
                     attachment_type=allure.attachment_type.WEBM,
                 )
             else:
-                await p.video.delete()
+                await page_.video.delete()
         except Exception as exc:
             logger.warning("Video handling failed: %s", exc)
 
@@ -255,18 +258,6 @@ async def mobile_page(
     """Provide fresh mobile page."""
     async for p in _page_with_artifacts(mobile_context, request):
         yield p
-
-
-@pytest_asyncio.fixture
-async def browser_manager(
-    playwright_instance: Playwright,
-) -> AsyncGenerator[BrowserManager, None]:
-    """Provide BrowserManager for direct control."""
-    manager = BrowserManager(playwright_instance)
-    try:
-        yield manager
-    finally:
-        await manager.close()
 
 
 SEVERITY_MAP = {

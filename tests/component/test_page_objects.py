@@ -35,7 +35,7 @@ async def test_category_names_trimmed_and_deduplicated(site: Page):
     home = HomePage(site)
     await home.goto()
 
-    assert await home.get_category_names() == ["Популярное", "Все", "Спорт"]
+    assert await home.get_categories() == ["Популярное", "Все", "Спорт"]
 
 
 @allure.story("HomePage")
