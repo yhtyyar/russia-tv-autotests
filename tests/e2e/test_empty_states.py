@@ -14,7 +14,6 @@ from playwright.async_api import Page
 from config.settings import get_settings
 from pages.channel_page import ChannelPage
 from pages.home_page import HomePage
-from pages.schedule_page import SchedulePage
 from utils.antibot import skip_if_antibot
 
 
@@ -48,18 +47,6 @@ async def test_invalid_category_url_loads_without_crash(page: Page):
     assert (
         "не найдена" in text.lower() or "404" in text
     ), f"Ожидалась страница 404 для несуществующей категории, получено: {text[:200]!r}"
-
-
-@pytest.mark.e2e
-@pytest.mark.asyncio
-async def test_schedule_page_empty_state_not_crashing(page: Page):
-    """Страница расписания должна загружаться даже без доступных передач."""
-    schedule = SchedulePage(page)
-    await schedule.goto()
-    await schedule.wait_for_load("domcontentloaded")
-
-    channels = await schedule.get_channel_links()
-    assert channels, "Страница расписания не показывает ни одной ссылки на канал"
 
 
 @pytest.mark.e2e

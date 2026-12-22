@@ -1,6 +1,6 @@
 """Page Object страницы канала."""
 
-from playwright.async_api import Page
+from playwright.async_api import Page, expect
 
 from core.base_page import BasePage
 
@@ -54,6 +54,16 @@ class ChannelPage(BasePage):
             Текст названия канала.
         """
         return await self.get_text(self._CHANNEL_NAME)
+
+    async def expect_programs_loaded(self, timeout: int = 15000) -> None:
+        """Дождаться появления передач EPG на странице канала.
+
+        Args:
+            timeout: Максимальное время ожидания в миллисекундах.
+        """
+        await expect(self.page.locator(self._PROGRAM_TIME_ITEMS).first).to_be_visible(
+            timeout=timeout
+        )
 
     async def get_programs(self) -> list[dict[str, str]]:
         """Получить список передач канала (время + название) из EPG-блока.

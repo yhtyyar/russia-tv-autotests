@@ -50,5 +50,6 @@
 
 - `open_channel(slug, region_id)` — открыть страницу канала
 - `get_channel_name()` — название канала
+- `expect_programs_loaded()` — дождаться передач EPG
 - `get_programs()` — передачи EPG (время + название)
 - `is_current_program_visible()` — индикатор текущей передачи

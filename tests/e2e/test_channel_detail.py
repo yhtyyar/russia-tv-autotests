@@ -41,6 +41,7 @@ async def test_channel_page_has_programs(page: Page):
         "h1[data-test='current-channel-name'], h1", state="visible", timeout=15000
     )
 
+    await channel.expect_programs_loaded()
     programs = await channel.get_programs()
     assert programs, "На странице канала нет ни одной передачи EPG"
 
