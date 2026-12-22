@@ -24,26 +24,32 @@ Thank you for your interest in contributing!
 
 ### Integration Test
 
-1. Create `tests/integration/test_api_<resource>.py`
-2. Use `httpx.AsyncClient` and the existing API clients in `api/`
+1. Create `tests/integration/test_<topic>.py`
+2. Use the `fetch` fixture from `tests/integration/conftest.py` (an `httpx` client; it skips the test
+   with `blocked by anti-bot: ...` when the site answers with a challenge/captcha page)
 3. Mark with `@pytest.mark.integration`
 4. Run with `uv run pytest tests/integration/ -v`
 
 ### E2E Test
 
 1. Create `tests/e2e/test_<feature>.py`
-2. Use the `page` fixture from `conftest.py`
-3. Reuse Page Objects from `pages/`
-4. Mark with `@pytest.mark.e2e`
-5. Run with `uv run pytest tests/e2e/ -v`
+2. Use the `page` (or `mobile_page`) fixture from `conftest.py`
+3. Reuse Page Objects from `pages/`; navigate with `BasePage.goto()` — it skips the test on an anti-bot
+   page. After a direct `page.goto(...)` call `await skip_if_antibot(page)` from `utils/antibot.py`
+4. Build URLs from `get_settings().base_url`, never hardcode the domain
+5. Mark with `@pytest.mark.e2e`; Allure feature/story/severity are derived in `conftest.py`, do not add
+   `@allure.feature/story/severity` decorators
+6. Run with `uv run pytest tests/e2e/ -v` (needs access without a captcha, otherwise tests are skipped)
+
+Do not bypass the site's anti-bot protection (no stealth plugins, UA spoofing, captcha solvers).
 
 ## Code Style Guidelines
 
 - **Type hints**: All public methods must have type annotations
 - **Docstrings**: Google style (`Args`, `Returns`, `Raises`)
-- **Ruff**: Run `uv run ruff check .` and `uv run ruff format .`
+- **Ruff**: Run `uv run ruff check .` and `uv run ruff format .` (CI runs `ruff format --check .`)
 - **MyPy**: Run `uv run mypy .`
-- **Bandit**: Run `uv run bandit -r api/ core/ pages/ utils/ config/`
+- **Bandit**: Run `uv run bandit -r core/ pages/ utils/ config/`
 
 ## Git Workflow
 
@@ -52,7 +58,7 @@ Thank you for your interest in contributing!
    git checkout -b feat/<short-description>
    ```
 2. Follow [Conventional Commits](https://www.conventionalcommits.org/):
-   - `feat(api): add new endpoint test`
+   - `feat(e2e): add region switch test`
    - `fix(e2e): stabilize flaky navigation test`
    - `docs(readme): update installation instructions`
 3. Push your branch and open a Pull Request
@@ -61,5 +67,5 @@ Thank you for your interest in contributing!
 ## Code Review Process
 
 - All PRs require at least one approval
-- CI must be green (unit, integration, lint jobs)
-- E2E tests run on Chromium and Firefox matrices
+- CI must be green (lint, unit, component, integration jobs; smoke is informational)
+- E2E and mobile suites run manually (`workflow_dispatch`): the site blocks GitHub runners

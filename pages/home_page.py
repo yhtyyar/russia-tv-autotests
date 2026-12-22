@@ -2,10 +2,11 @@
 
 from typing import TypedDict
 
-from playwright.async_api import Locator
+from playwright.async_api import Locator, expect
+from playwright.async_api import TimeoutError as PlaywrightTimeoutError
 
 from core.base_page import BasePage
-from core.self_healing import SelfHealingLocator
+from utils.antibot import skip_if_antibot
 
 
 class ChannelInfo(TypedDict):
@@ -31,20 +32,17 @@ class HomePage(BasePage):
 
     # Селекторы на основе реального russia-tv.online SPA (Nuxt + Tailwind)
     _CHANNEL_CARDS = "a[href*='region=']"
-    _CHANNEL_LOGOS = "img[src*='channel']"
-    _NAV_LINKS = "nav a, header a"
     _SEARCH_INPUT = "input[placeholder*='название телеканала']"
-    _SEARCH_INPUT_ALT = "input[type='search']"
     LOAD_MORE = "button:has-text('Загрузить еще')"
     _FOOTER_LINKS = "footer a"
-    # Проверено на живом сайте: жанровые категории — это <li data-test="category-button">
+    # Сверено вручную 2026-07-01 (позже не перепроверялось): жанровые категории — это <li data-test="category-button">
     # внутри горизонтального списка (Популярное, Все, Эфирные, Фильмы, Детям, Музыка, ...).
     _CATEGORY_BUTTONS = "li[data-test='category-button']"
-    _CATEGORY_ITEMS = "li[data-test='category-button']"
     EMPTY_STATE = "[data-test='channel-search-empty']"
     _MOBILE_SEARCH_BUTTON = "button[aria-label='Поиск по каналам']"
     _MOBILE_SEARCH_OVERLAY = "div.fixed.inset-x-0, [class*='search-overlay']"
     _MOBILE_SEARCH_CLOSE = "button[aria-label='Закрыть меню'], button[aria-label='Закрыть'], [class*='search-overlay'] button:first-child"
+    _MOBILE_SEARCH_INPUT = "input[aria-label='Поиск по каналам']"
     _BURGER_MENU_BUTTON = "button[aria-label='Открыть меню']"
     _BURGER_MENU_CLOSE = "button[aria-label='Закрыть меню']"
     _BURGER_MENU_ITEMS = "header ~ nav a, [role='dialog'] a, .menu a, [class*='drawer'] a, nav a"
@@ -60,11 +58,7 @@ class HomePage(BasePage):
         Args:
             timeout: Максимальное время ожидания в миллисекундах.
         """
-        await self.page.wait_for_selector(
-            self._CHANNEL_CARDS,
-            state="visible",
-            timeout=timeout,
-        )
+        await expect(self.page.locator(self._CHANNEL_CARDS).first).to_be_visible(timeout=timeout)
 
     async def get_visible_channels(self) -> list[ChannelInfo]:
         """Получить список видимых карточек каналов.
@@ -95,7 +89,13 @@ class HomePage(BasePage):
         Returns:
             Список текстовых меток категорий (например, ['Популярное', 'Все', 'Спорт', ...]).
         """
-        return await self.get_category_names()
+        items = await self.page.locator(self._CATEGORY_BUTTONS).all()
+        names: list[str] = []
+        for item in items:
+            clean = ((await item.text_content()) or "").strip()
+            if clean and clean not in names:
+                names.append(clean)
+        return names
 
     async def select_category(self, name: str) -> None:
         """Клик по кнопке жанровой категории для фильтрации каналов.
@@ -105,37 +105,34 @@ class HomePage(BasePage):
         """
         await self.page.locator(self._CATEGORY_BUTTONS, has_text=name).first.click()
 
-    async def _get_search_locator(self) -> SelfHealingLocator:
-        """Вернуть self-healing локатор для поискового поля."""
-        return SelfHealingLocator(
-            self.page,
-            self._SEARCH_INPUT,
-            fallbacks=[self._SEARCH_INPUT_ALT],
-        )
+    @property
+    def search_input(self) -> Locator:
+        """Локатор поля поиска на главной (десктоп)."""
+        return self.page.locator(self._SEARCH_INPUT)
 
     async def search(self, query: str) -> None:
-        """Ввести поисковый запрос с self-healing fallback.
+        """Ввести поисковый запрос и нажать Enter.
 
         Args:
             query: Текст для ввода в поиск.
         """
-        locator = await self._get_search_locator()
-        search_input = await locator.find()
-        await search_input.fill(query)
-        await search_input.press("Enter")
+        await self.search_input.fill(query)
+        await self.search_input.press("Enter")
 
-    async def is_search_visible(self) -> bool:
-        """Проверить, видно ли поле поиска (с self-healing).
+    async def is_search_visible(self, timeout: int = 5000) -> bool:
+        """Дождаться появления поля поиска и сообщить, видно ли оно.
+
+        Args:
+            timeout: Сколько ждать появления поля, мс.
 
         Returns:
-            True, если поле поиска видно.
+            True, если поле поиска стало видимым за timeout.
         """
         try:
-            locator = await self._get_search_locator()
-            search_input = await locator.find()
-            return await search_input.is_visible()
-        except Exception:
+            await self.search_input.first.wait_for(state="visible", timeout=timeout)
+        except PlaywrightTimeoutError:
             return False
+        return True
 
     async def click_load_more(self) -> None:
         """Клик по кнопке «Показать ещё», если она есть."""
@@ -148,7 +145,7 @@ class HomePage(BasePage):
         Returns:
             Список FooterLinkInfo с ключами 'text' и 'href'.
         """
-        links = await self.page.query_selector_all(self._FOOTER_LINKS)
+        links = await self.page.locator(self._FOOTER_LINKS).all()
         result: list[FooterLinkInfo] = []
         for link in links:
             text = await link.text_content() or ""
@@ -156,60 +153,25 @@ class HomePage(BasePage):
             result.append({"text": text.strip(), "href": href})
         return result
 
-    async def get_visible_categories(self) -> list[str]:
-        """Получить список видимых кнопок категорий из DOM.
-
-        Returns:
-            Список текстовых меток категорий.
-        """
-        buttons = await self.page.query_selector_all(self._CATEGORY_BUTTONS)
-        texts = []
-        for btn in buttons:
-            text = await btn.text_content()
-            if text:
-                texts.append(text.strip())
-        return texts
-
-    async def get_category_names(self) -> list[str]:
-        """Получить список категорий из мобильного horizontal-scroll списка.
-
-        Returns:
-            Список названий категорий (например, ['Популярное', 'Все', 'Эфирные']).
-        """
-        items = await self.page.query_selector_all(self._CATEGORY_ITEMS)
-        names: list[str] = []
-        for item in items:
-            text = await item.text_content()
-            if text:
-                clean = text.strip()
-                if clean and clean not in names:
-                    names.append(clean)
-        return names
-
     async def open_mobile_search(self) -> None:
         """Открыть поисковый overlay на мобильном устройстве (tap по иконке лупы)."""
-        btn = await self.page.query_selector(self._MOBILE_SEARCH_BUTTON)
-        if btn and await btn.is_visible():
-            await btn.tap()
-            # Ждём появления input в overlay
-            await self.page.wait_for_selector(
-                "input[aria-label='Поиск по каналам']",
-                state="visible",
-                timeout=10000,
-            )
-        else:
+        btn = self.page.locator(self._MOBILE_SEARCH_BUTTON).first
+        if not await btn.is_visible():
             raise RuntimeError("Кнопка открытия поиска не найдена или не видна")
+        await btn.tap()
+        # Ждём появления input в overlay
+        await expect(self.page.locator(self._MOBILE_SEARCH_INPUT).first).to_be_visible(
+            timeout=10000
+        )
 
     async def close_mobile_search(self) -> None:
         """Закрыть поисковый overlay на мобильном (ESC или кнопка закрытия)."""
-        close_btn = await self.page.query_selector(self._MOBILE_SEARCH_CLOSE)
-        if close_btn and await close_btn.is_visible():
+        close_btn = self.page.locator(self._MOBILE_SEARCH_CLOSE).first
+        if await close_btn.is_visible():
             await close_btn.tap()
         else:
             await self.page.keyboard.press("Escape")
-        await self.page.wait_for_selector(
-            "input[aria-label='Поиск по каналам']", state="hidden", timeout=5000
-        )
+        await expect(self.page.locator(self._MOBILE_SEARCH_INPUT).first).to_be_hidden(timeout=5000)
 
     async def is_mobile_search_overlay_visible(self) -> bool:
         """Проверить, открыт ли поисковый overlay на мобильном.
@@ -217,30 +179,27 @@ class HomePage(BasePage):
         Returns:
             True, если overlay виден.
         """
-        overlay = await self.page.query_selector(self._MOBILE_SEARCH_OVERLAY)
-        if overlay is None:
-            overlay = await self.page.query_selector("div.fixed")
-        return overlay is not None and await overlay.is_visible()
+        overlay = self.page.locator(self._MOBILE_SEARCH_OVERLAY)
+        if await overlay.count() == 0:
+            overlay = self.page.locator("div.fixed")
+        return await overlay.first.is_visible()
 
     async def open_burger_menu(self) -> None:
         """Открыть бургер-меню на мобильном устройстве."""
-        btn = await self.page.query_selector(self._BURGER_MENU_BUTTON)
-        if btn and await btn.is_visible():
-            await btn.tap()
-            await self.page.wait_for_selector(
-                self._BURGER_MENU_CLOSE, state="visible", timeout=5000
-            )
-        else:
+        btn = self.page.locator(self._BURGER_MENU_BUTTON).first
+        if not await btn.is_visible():
             raise RuntimeError("Бургер-меню не найдено или не видно")
+        await btn.tap()
+        await expect(self.page.locator(self._BURGER_MENU_CLOSE).first).to_be_visible(timeout=5000)
 
     async def close_burger_menu(self) -> None:
         """Закрыть бургер-меню (ESC или tap вне меню)."""
-        close_btn = await self.page.query_selector(self._BURGER_MENU_CLOSE)
-        if close_btn and await close_btn.is_visible():
+        close_btn = self.page.locator(self._BURGER_MENU_CLOSE).first
+        if await close_btn.is_visible():
             await close_btn.tap()
         else:
             await self.page.keyboard.press("Escape")
-        await self.page.wait_for_selector(self._BURGER_MENU_CLOSE, state="hidden", timeout=5000)
+        await expect(close_btn).to_be_hidden(timeout=5000)
 
     async def is_burger_menu_open(self) -> bool:
         """Проверить, открыто ли бургер-меню.
@@ -248,10 +207,10 @@ class HomePage(BasePage):
         Returns:
             True, если меню открыто.
         """
-        overlay = await self.page.query_selector(self._BURGER_MENU_OVERLAY)
-        if overlay is None:
-            overlay = await self.page.query_selector("nav")
-        return overlay is not None and await overlay.is_visible()
+        overlay = self.page.locator(self._BURGER_MENU_OVERLAY)
+        if await overlay.count() == 0:
+            overlay = self.page.locator("nav")
+        return await overlay.first.is_visible()
 
     async def get_menu_items(self) -> list[dict[str, str]]:
         """Получить пункты бургер-меню.
@@ -259,7 +218,7 @@ class HomePage(BasePage):
         Returns:
             Список словарей с 'text' и 'href'.
         """
-        items = await self.page.query_selector_all(self._BURGER_MENU_ITEMS)
+        items = await self.page.locator(self._BURGER_MENU_ITEMS).all()
         result: list[dict[str, str]] = []
         for item in items:
             text = await item.text_content() or ""
@@ -269,15 +228,16 @@ class HomePage(BasePage):
 
     async def click_first_channel(self) -> None:
         """Клик (tap) по первой карточке канала на мобильном."""
-        cards = await self.page.query_selector_all(self._CHANNEL_CARDS)
-        if not cards:
+        cards = self.page.locator(self._CHANNEL_CARDS)
+        if await cards.count() == 0:
             raise RuntimeError("Карточки каналов не найдены")
-        first = cards[0]
+        first = cards.first
         if await first.is_visible():
             # На touch-устройствах используем tap вместо click
             await first.tap()
             # Навигация в SPA происходит асинхронно — ждём смены URL на канал
             await self.page.wait_for_url("**region=**", timeout=10000)
+            await skip_if_antibot(self.page)
         else:
             raise RuntimeError("Первая карточка канала не видна")
 
@@ -288,17 +248,3 @@ class HomePage(BasePage):
             True, если элемент пустого состояния виден.
         """
         return await self.is_element_visible(self.EMPTY_STATE)
-
-    async def get_search_input_selector(self) -> str:
-        """Вернуть первый видимый селектор поля поиска.
-
-        Returns:
-            CSS-селектор для поля поиска.
-        """
-        for selector in (self._SEARCH_INPUT, self._SEARCH_INPUT_ALT):
-            element = await self.page.query_selector(selector)
-            if element is not None:
-                visible = await element.is_visible()
-                if visible:
-                    return selector
-        return self._SEARCH_INPUT

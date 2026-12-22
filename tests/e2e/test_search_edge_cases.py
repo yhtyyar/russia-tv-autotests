@@ -8,10 +8,8 @@ import json
 from pathlib import Path
 
 import pytest
-from allure_commons.types import Severity
 from playwright.async_api import Page, expect
 
-import allure
 from pages.home_page import HomePage
 from test_data.factories import SearchQueryFactory
 
@@ -32,9 +30,6 @@ for q in _random_valid_queries:
 @pytest.mark.e2e
 @pytest.mark.parametrize("query,should_have_results", _search_params)
 @pytest.mark.asyncio
-@allure.feature("Поиск")
-@allure.story("Эквивалентное разбиение + граничные значения")
-@allure.severity(Severity.NORMAL)
 async def test_search_equivalence_partitioning(page: Page, query: str, should_have_results: bool):
     """Поиск с различными разбиениями входных данных."""
     home = HomePage(page)
@@ -42,16 +37,16 @@ async def test_search_equivalence_partitioning(page: Page, query: str, should_ha
     await home.expect_channels_loaded(timeout=15000)
 
     if not await home.is_search_visible():
-        pytest.skip("Search input not visible")
+        pytest.skip("Поле поиска не видно")
 
     await home.search(query)
 
     if should_have_results:
         # Проверяем отсутствие события — нужно окно наблюдения, дождаться нечего
         await home.wait_search_debounce()
-        assert (
-            not await home.is_empty_state_visible()
-        ), f"Запрос '{query}' неожиданно показал пустой результат"
+        assert not await home.is_empty_state_visible(), (
+            f"Запрос '{query}' неожиданно показал пустой результат"
+        )
     else:
         await expect(
             page.locator(home.EMPTY_STATE), f"Запрос '{query}' должен показывать пустой результат"

@@ -6,8 +6,10 @@ from typing import Any, Literal
 
 from playwright.async_api import Page
 
+import allure
 from config.settings import get_settings
 from core.logger import get_logger
+from utils.antibot import skip_if_antibot
 
 logger = get_logger(__name__)
 
@@ -18,7 +20,7 @@ class BasePage(ABC):
     Предоставляет общие методы взаимодействия и работу с URL.
     """
 
-    # Общие для всех страниц элементы (проверено на живом сайте, 2026-07-01).
+    # Общие для всех страниц элементы (сверено вручную 2026-07-01; позже не перепроверялось — антибот).
     COOKIE_BANNER = "[data-test='cookie-description']"
     COOKIE_ACCEPT = "button[data-test='cookie-agree-button']"
     FOOTER = "footer"
@@ -46,10 +48,17 @@ class BasePage(ABC):
     async def goto(self, **kwargs: Any) -> None:
         """Навигация на URL страницы с retry при сетевых ошибках.
 
+        Если сайт ответил заглушкой anti-bot (challenge/капча), тест пропускается.
+
         Args:
             **kwargs: Дополнительные аргументы, передаваемые в page.goto.
         """
         logger.info("Navigating to %s", self.url)
+        with allure.step(f"Открыть {self.url}"):
+            await self._goto_with_retry(**kwargs)
+        await skip_if_antibot(self.page)
+
+    async def _goto_with_retry(self, **kwargs: Any) -> None:
         last_err = None
         for attempt in range(1, 4):
             try:
@@ -66,7 +75,7 @@ class BasePage(ABC):
             raise last_err
 
     async def wait_for_load(
-        self, state: Literal["load", "domcontentloaded", "networkidle"] = "networkidle"
+        self, state: Literal["load", "domcontentloaded", "networkidle"] = "domcontentloaded"
     ) -> None:
         """Ожидание достижения страницей нужного состояния загрузки.
 
@@ -84,10 +93,7 @@ class BasePage(ABC):
         Returns:
             True, если элемент виден, иначе False.
         """
-        element = await self.page.query_selector(selector)
-        if element is None:
-            return False
-        return await element.is_visible()
+        return await self.page.locator(selector).first.is_visible()
 
     async def click(self, selector: str, **kwargs: Any) -> None:
         """Клик по элементу.
@@ -118,11 +124,10 @@ class BasePage(ABC):
         Returns:
             Текстовое содержимое элемента.
         """
-        element = await self.page.query_selector(selector)
-        if element is None:
+        element = self.page.locator(selector).first
+        if await element.count() == 0:
             return ""
-        text = await element.text_content()
-        return text or ""
+        return await element.text_content() or ""
 
     async def is_cookie_banner_visible(self) -> bool:
         """Проверить, виден ли баннер cookie-согласия.

@@ -1,4 +1,4 @@
-"""Simple image comparison utilities for visual regression testing."""
+"""Сравнение изображений для визуальной регрессии."""
 
 from pathlib import Path
 
@@ -13,12 +13,12 @@ def compare_images(
     actual: Path,
     threshold: float = 0.2,
 ) -> tuple[bool, float]:
-    """Compare two images and return whether they match within threshold.
+    """Сравнить два изображения: совпадают ли они в пределах порога.
 
     Args:
-        baseline: Path to reference screenshot.
-        actual: Path to current screenshot.
-        threshold: Maximum allowed ratio of differing pixels (0-1).
+        baseline: Путь к эталонному скриншоту.
+        actual: Путь к текущему скриншоту.
+        threshold: Максимально допустимая доля отличающихся пикселей (0-1).
 
     Returns:
         Tuple of (is_match, diff_ratio).
@@ -28,8 +28,7 @@ def compare_images(
     """
     if PILImage is None:
         raise RuntimeError(
-            "Pillow is required for visual regression. "
-            "Install with: uv pip install Pillow"
+            "Для визуальной регрессии нужен Pillow. Установка: uv pip install Pillow"
         )
 
     with PILImage.open(baseline) as im1, PILImage.open(actual) as im2:
@@ -46,12 +45,9 @@ def compare_images(
                 p1 = resized1.getpixel((x, y))
                 p2 = resized2.getpixel((x, y))
                 if not isinstance(p1, tuple) or not isinstance(p2, tuple):
-                    raise RuntimeError("Unexpected pixel format from Pillow")
+                    raise RuntimeError("Неожиданный формат пикселей из Pillow")
                 # Simple Euclidean distance in RGB space
-                dist = sum(
-                    (a - b) ** 2
-                    for a, b in zip(p1[:3], p2[:3], strict=False)
-                ) ** 0.5
+                dist = sum((a - b) ** 2 for a, b in zip(p1[:3], p2[:3], strict=False)) ** 0.5
                 if dist > 30:
                     diff_pixels += 1
 

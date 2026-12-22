@@ -5,9 +5,9 @@
     "flaky": true
   },
   {
-    "name": "Сайт заблокировал запрос (anti-bot)",
+    "name": "Anti-bot block (сайт отдал challenge или капчу)",
     "matchedStatuses": ["skipped"],
-    "messageRegex": ".*(anti-bot|JS-challenge|блокировки 403|IP заблокирован).*"
+    "messageRegex": ".*blocked by anti-bot.*"
   },
   {
     "name": "Инфраструктура: таймауты и сеть",

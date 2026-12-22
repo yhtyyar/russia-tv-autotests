@@ -7,10 +7,8 @@
 from pathlib import Path
 
 import pytest
-from allure_commons.types import Severity
 from playwright.async_api import Page
 
-import allure
 from pages.home_page import HomePage
 from utils.image_diff import compare_images
 
@@ -42,12 +40,7 @@ async def page_mobile(page: Page):
 @pytest.mark.e2e
 @pytest.mark.visual
 @pytest.mark.asyncio
-@allure.feature("визуальной регрессии с помощью скриншотов Playwright")
-@allure.story("Сделать и сравнить скриншот главной страницы на десктопе")
-@allure.severity(Severity.MINOR)
-async def test_home_page_desktop_baseline(
-    page: Page, request: pytest.FixtureRequest
-):
+async def test_home_page_desktop_baseline(page: Page, request: pytest.FixtureRequest):
     """Сделать и сравнить скриншот главной страницы на десктопе."""
     baseline = BASELINE_DIR / "home_desktop.png"
     actual = ACTUAL_DIR / "home_desktop.png"
@@ -58,9 +51,15 @@ async def test_home_page_desktop_baseline(
 
     # Mask dynamic elements: time, weather, ads, counters, marquees
     mask_selectors = [
-        '[class*="time" i]', '[class*="clock" i]', '[class*="weather" i]',
-        '[class*="ad" i]', '[class*="banner" i]', '[class*="counter" i]',
-        '[class*="marquee" i]', '[class*="ticker" i]', '[id*="ads" i]',
+        '[class*="time" i]',
+        '[class*="clock" i]',
+        '[class*="weather" i]',
+        '[class*="ad" i]',
+        '[class*="banner" i]',
+        '[class*="counter" i]',
+        '[class*="marquee" i]',
+        '[class*="ticker" i]',
+        '[id*="ads" i]',
     ]
     mask_locators = [page.locator(sel) for sel in mask_selectors]
 
@@ -73,30 +72,19 @@ async def test_home_page_desktop_baseline(
 
     if request.config.getoption("--update-baselines"):
         actual.rename(baseline)
-        pytest.skip("Baseline updated")
+        pytest.skip("Эталон обновлён")
 
     if not baseline.exists():
-        pytest.fail(
-            f"Baseline not found: {baseline}. "
-            "Run with --update-baselines"
-        )
+        pytest.fail(f"Эталон не найден: {baseline}. Запустите с --update-baselines")
 
     is_match, diff_ratio = compare_images(baseline, actual, THRESHOLD)
-    assert is_match, (
-        f"Visual diff ratio {diff_ratio:.2%} exceeds "
-        f"threshold {THRESHOLD:.0%}"
-    )
+    assert is_match, f"Доля отличий {diff_ratio:.2%} превышает порог {THRESHOLD:.0%}"
 
 
 @pytest.mark.e2e
 @pytest.mark.visual
 @pytest.mark.asyncio
-@allure.feature("визуальной регрессии с помощью скриншотов Playwright")
-@allure.story("Сделать и сравнить скриншот главной страницы на мобильном")
-@allure.severity(Severity.MINOR)
-async def test_home_page_mobile_baseline(
-    page_mobile: Page, request: pytest.FixtureRequest
-):
+async def test_home_page_mobile_baseline(page_mobile: Page, request: pytest.FixtureRequest):
     """Сделать и сравнить скриншот главной страницы на мобильном."""
     baseline = BASELINE_DIR / "home_mobile.png"
     actual = ACTUAL_DIR / "home_mobile.png"
@@ -106,9 +94,15 @@ async def test_home_page_mobile_baseline(
     await home.expect_channels_loaded(timeout=15000)
 
     mask_selectors = [
-        '[class*="time" i]', '[class*="clock" i]', '[class*="weather" i]',
-        '[class*="ad" i]', '[class*="banner" i]', '[class*="counter" i]',
-        '[class*="marquee" i]', '[class*="ticker" i]', '[id*="ads" i]',
+        '[class*="time" i]',
+        '[class*="clock" i]',
+        '[class*="weather" i]',
+        '[class*="ad" i]',
+        '[class*="banner" i]',
+        '[class*="counter" i]',
+        '[class*="marquee" i]',
+        '[class*="ticker" i]',
+        '[id*="ads" i]',
     ]
     mask_locators = [page_mobile.locator(sel) for sel in mask_selectors]
 
@@ -121,16 +115,10 @@ async def test_home_page_mobile_baseline(
 
     if request.config.getoption("--update-baselines"):
         actual.rename(baseline)
-        pytest.skip("Baseline updated")
+        pytest.skip("Эталон обновлён")
 
     if not baseline.exists():
-        pytest.fail(
-            f"Baseline not found: {baseline}. "
-            "Run with --update-baselines"
-        )
+        pytest.fail(f"Эталон не найден: {baseline}. Запустите с --update-baselines")
 
     is_match, diff_ratio = compare_images(baseline, actual, THRESHOLD)
-    assert is_match, (
-        f"Visual diff ratio {diff_ratio:.2%} exceeds "
-        f"threshold {THRESHOLD:.0%}"
-    )
+    assert is_match, f"Доля отличий {diff_ratio:.2%} превышает порог {THRESHOLD:.0%}"

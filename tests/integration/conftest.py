@@ -8,7 +8,7 @@ import pytest_asyncio
 
 import allure
 from config.settings import get_settings
-from utils.antibot import detect_antibot
+from utils.antibot import detect_antibot, skip_reason
 
 Fetch = Callable[[str], Awaitable[httpx.Response]]
 
@@ -32,9 +32,7 @@ async def fetch() -> AsyncGenerator[Fetch, None]:
                 )
             blocked = detect_antibot(response.text)
             if blocked:
-                pytest.skip(
-                    f"Сайт вернул {blocked} вместо {path} — проверять нечего (IP заблокирован)"
-                )
+                pytest.skip(skip_reason(blocked, path))
             return response
 
         yield _fetch

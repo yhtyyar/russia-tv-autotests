@@ -9,8 +9,10 @@ import httpx
 import pytest
 from playwright.async_api import Page
 
+from config.settings import get_settings
 from pages.home_page import HomePage
 from pages.schedule_page import SchedulePage
+from utils.antibot import detect_antibot, skip_reason
 
 
 @pytest.mark.smoke
@@ -18,7 +20,10 @@ from pages.schedule_page import SchedulePage
 async def test_site_responds_200():
     """Главная страница должна возвращать HTTP 200."""
     async with httpx.AsyncClient() as client:
-        response = await client.get("https://russia-tv.online/")
+        response = await client.get(get_settings().base_url)
+        blocked = detect_antibot(response.text)
+        if blocked:
+            pytest.skip(skip_reason(blocked, "/"))
         assert response.status_code == 200
 
 
@@ -30,7 +35,7 @@ async def test_home_page_loads_channels(page: Page):
     await home.goto()
     await home.expect_channels_loaded(timeout=15000)
     channels = await home.get_visible_channels()
-    assert len(channels) > 0, "No channels rendered on home page"
+    assert len(channels) > 0, "На главной не отрисованы каналы"
 
 
 @pytest.mark.smoke
@@ -51,4 +56,4 @@ async def test_search_input_exists(page: Page):
     await home.goto()
     await home.expect_channels_loaded(timeout=15000)
     visible = await home.is_search_visible()
-    assert visible, "Search input is not visible"
+    assert visible, "Поле поиска не видно"

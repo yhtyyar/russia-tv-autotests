@@ -9,10 +9,8 @@
 """
 
 import pytest
-from allure_commons.types import Severity
 from playwright.async_api import Page
 
-import allure
 from pages.channel_page import ChannelPage
 from pages.home_page import HomePage
 from pages.schedule_page import SchedulePage
@@ -20,9 +18,6 @@ from pages.schedule_page import SchedulePage
 
 @pytest.mark.e2e
 @pytest.mark.asyncio
-@allure.feature("SEO meta-тегов и заголовков страниц")
-@allure.story("Главная страница должна иметь непустой title")
-@allure.severity(Severity.NORMAL)
 async def test_home_page_has_title(page: Page):
     """Главная страница должна иметь непустой title."""
     home = HomePage(page)
@@ -30,14 +25,11 @@ async def test_home_page_has_title(page: Page):
     await home.expect_channels_loaded(timeout=15000)
 
     meta = await home.get_meta_tags()
-    assert meta["title"], "Home page title is empty"
+    assert meta["title"], "Title главной страницы пуст"
 
 
 @pytest.mark.e2e
 @pytest.mark.asyncio
-@allure.feature("SEO meta-тегов и заголовков страниц")
-@allure.story("Главная страница должна иметь meta description")
-@allure.severity(Severity.NORMAL)
 async def test_home_page_has_meta_description(page: Page):
     """Главная страница должна иметь meta description."""
     home = HomePage(page)
@@ -45,16 +37,13 @@ async def test_home_page_has_meta_description(page: Page):
     await home.expect_channels_loaded(timeout=15000)
 
     meta = await home.get_meta_tags()
-    # Description may be empty on some SPAs; assert only if present
-    if meta["description"]:
-        assert len(meta["description"]) > 10, "Meta description too short"
+    assert len(meta["description"]) > 10, (
+        f"Meta description отсутствует или слишком короткий: {meta}"
+    )
 
 
 @pytest.mark.e2e
 @pytest.mark.asyncio
-@allure.feature("SEO meta-тегов и заголовков страниц")
-@allure.story("Страница расписания должна иметь title")
-@allure.severity(Severity.NORMAL)
 async def test_schedule_page_has_title(page: Page):
     """Страница расписания должна иметь title."""
     schedule = SchedulePage(page)
@@ -62,14 +51,11 @@ async def test_schedule_page_has_title(page: Page):
     await schedule.wait_for_load("domcontentloaded")
 
     meta = await schedule.get_meta_tags()
-    assert meta["title"], "Schedule page title is empty"
+    assert meta["title"], "Title страницы расписания пуст"
 
 
 @pytest.mark.e2e
 @pytest.mark.asyncio
-@allure.feature("SEO meta-тегов и заголовков страниц")
-@allure.story("Страница канала должна иметь title с информацией о канале")
-@allure.severity(Severity.NORMAL)
 async def test_channel_page_has_title(page: Page):
     """Страница канала должна иметь title с информацией о канале."""
     channel = ChannelPage(page)
@@ -80,14 +66,11 @@ async def test_channel_page_has_title(page: Page):
     )
 
     meta = await channel.get_meta_tags()
-    assert meta["title"], "Channel page title is empty"
+    assert meta["title"], "Title страницы канала пуст"
 
 
 @pytest.mark.e2e
 @pytest.mark.asyncio
-@allure.feature("SEO meta-тегов и заголовков страниц")
-@allure.story("Главная страница должна иметь canonical link")
-@allure.severity(Severity.NORMAL)
 async def test_home_page_has_canonical_link(page: Page):
     """Главная страница должна иметь canonical link."""
     home = HomePage(page)
@@ -95,4 +78,4 @@ async def test_home_page_has_canonical_link(page: Page):
     await home.expect_channels_loaded(timeout=15000)
 
     meta = await home.get_meta_tags()
-    assert meta["canonical"], "Canonical link is missing on home page"
+    assert meta["canonical"], "На главной нет canonical-ссылки"

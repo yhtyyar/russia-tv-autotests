@@ -1,6 +1,6 @@
 """Page Object страницы канала."""
 
-from playwright.async_api import Page
+from playwright.async_api import Page, expect
 
 from core.base_page import BasePage
 
@@ -20,7 +20,7 @@ class ChannelPage(BasePage):
         Args:
             page: Экземпляр Playwright Page.
             slug: URL-friendly идентификатор канала (например, '1kanal').
-            region_id: ID региона (по умолчанию 21 — проверено на живом сайте).
+            region_id: ID региона (по умолчанию 21 — сверено вручную 2026-07-01).
         """
         super().__init__(page)
         self._slug = slug
@@ -30,7 +30,7 @@ class ChannelPage(BasePage):
     def path(self) -> str:
         return f"/{self._slug}?region={self._region_id}"
 
-    # Проверено на живом сайте (russia-tv.online/1kanal?region=21, 2026-07-01)
+    # Сверено вручную (russia-tv.online/1kanal?region=21, 2026-07-01); позже не перепроверялось — антибот
     _CHANNEL_NAME = "h1[data-test='current-channel-name'], h1"
     _CURRENT_PROGRAM = "[data-test='current-channel-program-title']"
     _PROGRAM_TIME_ITEMS = "[data-test='epg-program-start']"
@@ -54,6 +54,16 @@ class ChannelPage(BasePage):
             Текст названия канала.
         """
         return await self.get_text(self._CHANNEL_NAME)
+
+    async def expect_programs_loaded(self, timeout: int = 15000) -> None:
+        """Дождаться появления передач EPG на странице канала.
+
+        Args:
+            timeout: Максимальное время ожидания в миллисекундах.
+        """
+        await expect(self.page.locator(self._PROGRAM_TIME_ITEMS).first).to_be_visible(
+            timeout=timeout
+        )
 
     async def get_programs(self) -> list[dict[str, str]]:
         """Получить список передач канала (время + название) из EPG-блока.

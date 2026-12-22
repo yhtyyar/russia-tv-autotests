@@ -3,7 +3,7 @@
 import pytest
 from pydantic import ValidationError
 
-from utils.antibot import detect_antibot
+from utils.antibot import SKIP_PREFIX, detect_antibot, skip_reason
 from utils.sitemap import parse_robots_txt, parse_sitemap_index
 
 pytestmark = pytest.mark.unit
@@ -79,13 +79,53 @@ class TestDetectAntibot:
                 id="servicepipe-challenge",
             ),
             pytest.param(
-                "<title>403 – Доступ запрещён | ExampleTV</title>",
+                '<div id="js-challenge-loader"></div>',
+                "JS-challenge servicepipe",
+                id="js-challenge-loader",
+            ),
+            pytest.param(
+                "<title>403 – Доступ запрещён</title>",
                 "страница блокировки 403",
                 id="block-page-403",
             ),
+            pytest.param(
+                "<html><head><title>Captcha</title></head><body></body></html>",
+                "интерактивная капча",
+                id="captcha-title",
+            ),
+            pytest.param(
+                "<html><head><TITLE> captcha </TITLE></head></html>",
+                "интерактивная капча",
+                id="captcha-title-case-and-spaces",
+            ),
+            pytest.param(
+                '<h1>Требуется дополнительная проверка</h1><img src="/captcha_image.php">',
+                "интерактивная капча",
+                id="captcha-text-and-image",
+            ),
+            pytest.param(
+                '<img src="/captcha_image.php?r=1">', "интерактивная капча", id="captcha-image"
+            ),
             pytest.param("<title>Телепрограмма</title>", None, id="real-page"),
+            pytest.param(
+                "<title>Captcha-free TV guide</title>", None, id="captcha-word-in-real-title"
+            ),
             pytest.param("User-agent: *\nDisallow: /api/*", None, id="robots-txt"),
+            pytest.param("", None, id="empty-body"),
         ],
     )
     def test_detect(self, body, expected):
         assert detect_antibot(body) == expected
+
+    def test_marker_beyond_head_window_is_ignored(self):
+        """Маркер далеко от начала документа — это обычная страница, а не заглушка."""
+        body = "<html>" + " " * 9000 + "<title>Captcha</title>"
+        assert detect_antibot(body) is None
+
+
+class TestSkipReason:
+    def test_reason_is_recognised_by_prefix(self):
+        text = skip_reason("интерактивная капча", "/epg")
+        assert text.startswith(SKIP_PREFIX)
+        assert "интерактивная капча" in text
+        assert "/epg" in text

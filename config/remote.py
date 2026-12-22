@@ -1,4 +1,4 @@
-"""Remote browser configuration for cloud providers (BrowserStack, Sauce Labs).
+"""Конфигурация удалённого браузера для облачных провайдеров (BrowserStack, Sauce Labs).
 
 Usage:
     BROWSERSTACK_USERNAME=xxx BROWSERSTACK_ACCESS_KEY=yyy \
@@ -16,7 +16,7 @@ from typing import Any
 
 @dataclass
 class RemoteCapabilities:
-    """Browser capabilities for remote execution."""
+    """Capabilities браузера для удалённого запуска."""
 
     browser: str
     browser_version: str
@@ -27,7 +27,7 @@ class RemoteCapabilities:
     project_name: str = "russia-tv.online"
 
     def to_browserstack(self) -> dict[str, str]:
-        """Generate BrowserStack capabilities."""
+        """Собрать capabilities BrowserStack."""
         return {
             "browserName": self.browser,
             "browserVersion": self.browser_version,
@@ -42,7 +42,7 @@ class RemoteCapabilities:
         }
 
     def to_sauce(self) -> dict[str, Any]:
-        """Generate Sauce Labs capabilities."""
+        """Собрать capabilities Sauce Labs."""
         return {
             "browserName": self.browser,
             "browserVersion": self.browser_version,
@@ -68,7 +68,7 @@ CROSS_BROWSER_MATRIX = [
 
 
 def get_browserstack_url() -> str | None:
-    """Build BrowserStack WebDriver URL from env vars."""
+    """Собрать WebDriver URL BrowserStack из переменных окружения."""
     username = os.getenv("BROWSERSTACK_USERNAME")
     access_key = os.getenv("BROWSERSTACK_ACCESS_KEY")
     if username and access_key:
@@ -77,7 +77,7 @@ def get_browserstack_url() -> str | None:
 
 
 def get_sauce_url() -> str | None:
-    """Build Sauce Labs WebDriver URL from env vars."""
+    """Собрать WebDriver URL Sauce Labs из переменных окружения."""
     username = os.getenv("SAUCE_USERNAME")
     access_key = os.getenv("SAUCE_ACCESS_KEY")
     if username and access_key:

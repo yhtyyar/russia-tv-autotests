@@ -148,7 +148,7 @@ def build_charts(history: list[dict[str, Any]]) -> str:
         max_v = max(data) * 1.2
         min_v = 0
         points = " ".join(
-            f"{i * (300 / max(len(data)-1, 1)):.1f},{180 - (v - min_v) / (max_v - min_v) * 180:.1f}"
+            f"{i * (300 / max(len(data) - 1, 1)):.1f},{180 - (v - min_v) / (max_v - min_v) * 180:.1f}"
             for i, v in enumerate(data)
         )
         budget = BUDGETS[metric]
@@ -158,7 +158,7 @@ def build_charts(history: list[dict[str, Any]]) -> str:
             f'<div class="chart"><svg viewBox="0 0 300 180" preserveAspectRatio="none">'
             f'<line x1="0" y1="{budget_y:.1f}" x2="300" y2="{budget_y:.1f}" stroke="#ef4444" stroke-dasharray="4" opacity="0.5"/>'
             f'<polyline points="{points}" fill="none" stroke="#38bdf8" stroke-width="2"/>'
-            f'</svg></div></div>'
+            f"</svg></div></div>"
         )
     return charts_html
 

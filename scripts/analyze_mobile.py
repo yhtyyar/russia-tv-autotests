@@ -94,17 +94,25 @@ async def analyze() -> None:
             print(f"  placeholder: {await search_input.get_attribute('placeholder')}")
             await search_input.fill("Первый")
             await asyncio.sleep(0.5)
-            await page.screenshot(path="reports/screenshots/mobile_search_active.png", full_page=False)
+            await page.screenshot(
+                path="reports/screenshots/mobile_search_active.png", full_page=False
+            )
             print("Скриншот поиска сохранён: reports/screenshots/mobile_search_active.png")
             # Найти кнопку поиска
-            search_btn = await page.query_selector("button[type='submit'], button[aria-label*='Поиск']")
+            search_btn = await page.query_selector(
+                "button[type='submit'], button[aria-label*='Поиск']"
+            )
             if search_btn:
                 await search_btn.click()
             else:
                 await page.keyboard.press("Enter")
             await page.wait_for_load_state("networkidle")
-            await page.screenshot(path="reports/screenshots/mobile_search_results.png", full_page=True)
-            print("Скриншот результатов поиска сохранён: reports/screenshots/mobile_search_results.png")
+            await page.screenshot(
+                path="reports/screenshots/mobile_search_results.png", full_page=True
+            )
+            print(
+                "Скриншот результатов поиска сохранён: reports/screenshots/mobile_search_results.png"
+            )
 
         # 4. Скролл и проверка футера
         print("\n--- Скролл до футера ---")
@@ -169,7 +177,9 @@ async def analyze() -> None:
             first = channel_links[0]
             href = await first.get_attribute("href")
             await page.goto(f"{BASE_URL}{href.lstrip('/')}", wait_until="networkidle")
-            await page.screenshot(path="reports/screenshots/mobile_channel_page.png", full_page=True)
+            await page.screenshot(
+                path="reports/screenshots/mobile_channel_page.png", full_page=True
+            )
             print("Скриншот страницы канала сохранён: reports/screenshots/mobile_channel_page.png")
 
             # Проверка элементов на странице канала
@@ -177,12 +187,15 @@ async def analyze() -> None:
             if channel_name:
                 print(f"  Название канала: {(await channel_name.text_content()).strip()[:50]}")
 
-            program_list = await page.query_selector_all("[data-testid='program-item'], .program-item, .program-list > *")
+            program_list = await page.query_selector_all(
+                "[data-testid='program-item'], .program-item, .program-list > *"
+            )
             print(f"  Программ в списке: {len(program_list)}")
 
         # Сохранить JSON отчёт
         report_path = "reports/mobile_analysis.json"
         import aiofiles
+
         async with aiofiles.open(report_path, "w", encoding="utf-8") as f:
             await f.write(json.dumps(results, ensure_ascii=False, indent=2))
         print(f"\n=== JSON отчёт сохранён: {report_path} ===")

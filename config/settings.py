@@ -15,13 +15,10 @@ class Settings(BaseSettings):
     )
 
     base_url: str = "https://russia-tv.online/"
-    environment: str = "prod"
 
     browser: str = "chromium"
     headless: bool = True
     slow_mo: int = 0
-
-    parallel_workers: int = 4
 
     allure_results_dir: str = "reports/allure-results"
 
