@@ -49,8 +49,8 @@ jobs:
       - name: Установка зависимостей
         run: uv sync --extra dev
 
-      - name: Установка браузеров Playwright (для E2E)
-        if: github.event.inputs.suite == 'e2e'
+      - name: Установка браузеров Playwright (для E2E и smoke)
+        if: github.event.inputs.suite == 'e2e' || github.event.inputs.suite == 'smoke'
         run: uv run playwright install --with-deps ${{ github.event.inputs.browser }}
 
       - name: Установка axe-core

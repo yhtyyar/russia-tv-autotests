@@ -24,10 +24,6 @@ on:
 jobs:
   cross-browser:
     runs-on: ubuntu-latest
-    strategy:
-      matrix:
-        browser: [chrome, firefox, safari, edge]
-      fail-fast: false
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -45,7 +41,7 @@ jobs:
 
       - name: Run cross-browser tests
         run: |
-          uv run pytest tests/e2e/ -v -m ${{ github.event.inputs.suite }} \
+          uv run pytest tests/e2e/ -v -m "${{ github.event.inputs.suite == 'all' && 'e2e' || github.event.inputs.suite }}" \
             --remote-provider=${{ github.event.inputs.provider }} \
             --alluredir=reports/allure-results \
             --junitxml=reports/junit-cross.xml
