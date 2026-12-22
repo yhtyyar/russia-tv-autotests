@@ -216,7 +216,6 @@ make load-more      # Пагинация
 make empty          # Пустые состояния
 make keyboard       # Клавиатура
 make channel        # Страница канала
-make date-picker    # Выбор даты
 
 # Утилиты
 make e2e-trace      # С Playwright tracing

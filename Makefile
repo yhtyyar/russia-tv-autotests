@@ -1,4 +1,4 @@
-.PHONY: install test component lint format pre-commit changelog coverage clean e2e integration unit smoke visual regression regression-flaky error state perf a11y cookie seo footer load-more empty keyboard channel date-picker e2e-trace allure allure-html mobile yandex
+.PHONY: install test component lint format pre-commit changelog coverage clean e2e integration unit smoke visual regression regression-flaky error state perf a11y cookie seo footer load-more empty keyboard channel e2e-trace allure allure-html mobile yandex
 
 install:
 	uv sync --extra dev
@@ -90,10 +90,6 @@ keyboard:
 # Тесты страницы канала
 channel:
 	uv run pytest tests/e2e/test_channel_detail.py -v
-
-# Тесты выбора даты
-date-picker:
-	uv run pytest tests/e2e/test_date_picker.py -v
 
 # Полная регрессия (unit + integration + e2e, без визуала)
 regression:

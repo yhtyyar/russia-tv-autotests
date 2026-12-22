@@ -272,7 +272,6 @@ SEVERITY_MAP = {
     "empty_state": "NORMAL",
     "keyboard": "NORMAL",
     "channel": "NORMAL",
-    "date_picker": "NORMAL",
     "yandex": "NORMAL",
 }
 
@@ -292,7 +291,6 @@ FEATURE_MAP = {
     "test_load_more": "Пагинация",
     "test_empty_states": "Пустые состояния",
     "test_keyboard_navigation": "Клавиатурная навигация",
-    "test_date_picker": "Выбор даты",
     "test_visual_regression": "Визуальная регрессия",
     "test_mobile_home": "Мобильная версия",
     "test_mobile_navigation": "Мобильная навигация",

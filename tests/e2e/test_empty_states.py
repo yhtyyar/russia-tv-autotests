@@ -66,13 +66,8 @@ async def test_schedule_page_empty_state_not_crashing(page: Page):
     await schedule.goto()
     await schedule.wait_for_load("domcontentloaded")
 
-    programs = await schedule.get_programs()
-    empty_visible = await schedule.is_empty_schedule_visible()
     channels = await schedule.get_channel_links()
-    assert programs or empty_visible or channels, (
-        "Страница расписания не показывает ни передачи, ни каналы, "
-        "ни индикатор пустого состояния"
-    )
+    assert channels, "Страница расписания не показывает ни одной ссылки на канал"
 
 
 @pytest.mark.e2e

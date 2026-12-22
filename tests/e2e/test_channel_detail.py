@@ -38,10 +38,10 @@ async def test_channel_page_loads_and_shows_name(page: Page):
 @pytest.mark.e2e
 @pytest.mark.asyncio
 @allure.feature("страницы канала")
-@allure.story("Страница канала должна показывать передачи или пустое состояние, не падать")
+@allure.story("Страница канала должна показывать передачи EPG")
 @allure.severity(Severity.NORMAL)
-async def test_channel_page_has_programs_or_empty_state(page: Page):
-    """Страница канала должна показывать передачи или пустое состояние, не падать."""
+async def test_channel_page_has_programs(page: Page):
+    """Страница канала должна показывать передачи EPG."""
     channel = ChannelPage(page)
     await channel.open_channel("1kanal")
     await channel.wait_for_load("domcontentloaded")
@@ -50,13 +50,7 @@ async def test_channel_page_has_programs_or_empty_state(page: Page):
     )
 
     programs = await channel.get_programs()
-    empty_visible = (
-        await page.locator(".empty-schedule, .no-programs, [data-testid='empty-schedule']").count()
-        > 0
-    )
-    assert (
-        len(programs) > 0 or empty_visible
-    ), "На странице канала нет ни списка передач, ни индикатора пустого расписания"
+    assert programs, "На странице канала нет ни одной передачи EPG"
 
 
 @pytest.mark.e2e
