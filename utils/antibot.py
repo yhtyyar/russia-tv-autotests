@@ -81,4 +81,5 @@ async def skip_if_antibot(page: "Page") -> None:
             return
         reason = found
         await page.wait_for_load_state()
-    pytest.skip(skip_reason(reason, page.url))
+    # без query-строки: у страницы капчи в ней IP клиента и длинные токены
+    pytest.skip(skip_reason(reason, page.url.split("?")[0]))

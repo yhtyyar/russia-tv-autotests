@@ -5,7 +5,7 @@ from playwright.async_api import Page, Route
 
 import allure
 from pages.home_page import HomePage
-from utils.antibot import SKIP_PREFIX
+from utils.antibot import SKIP_PREFIX, skip_if_antibot
 
 pytestmark = [pytest.mark.component, pytest.mark.asyncio, allure.feature("Anti-bot гард")]
 
@@ -51,3 +51,16 @@ async def test_challenge_that_resolves_to_real_page_continues(page: Page):
     await HomePage(page).goto()
 
     assert "Телепрограмма" in await page.title()
+
+
+@allure.story("Текст skip-причины")
+async def test_skip_reason_has_no_query_string(page: Page):
+    """В причину пропуска не попадает query-строка страницы капчи (IP клиента, токены)."""
+    await _serve(page, ["<title>Captcha</title>"])
+
+    with pytest.raises(pytest.skip.Exception) as info:
+        await page.goto("https://russia-tv.online/x/?request_ip=1.2.3.4&token=abc")
+        await skip_if_antibot(page)
+
+    assert "request_ip" not in str(info.value)
+    assert "russia-tv.online/x/" in str(info.value)
