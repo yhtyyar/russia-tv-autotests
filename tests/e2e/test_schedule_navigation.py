@@ -5,6 +5,7 @@ from playwright.async_api import Page
 
 from pages.home_page import HomePage
 from pages.schedule_page import SchedulePage
+from utils.antibot import skip_if_antibot
 
 
 @pytest.mark.e2e
@@ -32,4 +33,5 @@ async def test_navigation_from_home_to_schedule(page: Page):
 
     await page.locator("a[href='/epg']").first.click()
     await page.wait_for_url("**/epg**")
+    await skip_if_antibot(page)
     assert "/epg" in page.url

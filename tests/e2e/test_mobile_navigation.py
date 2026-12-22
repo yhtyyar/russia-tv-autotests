@@ -4,6 +4,7 @@ import pytest
 from playwright.async_api import Page, expect
 
 from pages.home_page import HomePage
+from utils.antibot import skip_if_antibot
 
 
 @pytest.mark.mobile
@@ -40,11 +41,13 @@ class TestMobileNavigation:
         first_card = mobile_page.locator("a[href*='region=']").first
         await first_card.tap()
         await mobile_page.wait_for_url("**region=**", timeout=10000)
+        await skip_if_antibot(mobile_page)
 
         # Клик по логотипу для возврата
         logo = mobile_page.locator("header a[href='/']")
         await logo.click()
         await mobile_page.wait_for_url(home.url, timeout=10000)
+        await skip_if_antibot(mobile_page)
         await home.expect_channels_loaded()
 
     async def test_mobile_scroll_to_top(self, mobile_page: Page) -> None:

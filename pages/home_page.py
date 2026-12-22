@@ -6,6 +6,7 @@ from playwright.async_api import Locator, expect
 from playwright.async_api import TimeoutError as PlaywrightTimeoutError
 
 from core.base_page import BasePage
+from utils.antibot import skip_if_antibot
 
 
 class ChannelInfo(TypedDict):
@@ -263,6 +264,7 @@ class HomePage(BasePage):
             await first.tap()
             # Навигация в SPA происходит асинхронно — ждём смены URL на канал
             await self.page.wait_for_url("**region=**", timeout=10000)
+            await skip_if_antibot(self.page)
         else:
             raise RuntimeError("Первая карточка канала не видна")
 
