@@ -37,7 +37,9 @@ async def test_home_page_has_meta_description(page: Page):
     await home.expect_channels_loaded(timeout=15000)
 
     meta = await home.get_meta_tags()
-    assert len(meta["description"]) > 10, f"Meta description отсутствует или слишком короткий: {meta}"
+    assert len(meta["description"]) > 10, (
+        f"Meta description отсутствует или слишком короткий: {meta}"
+    )
 
 
 @pytest.mark.e2e

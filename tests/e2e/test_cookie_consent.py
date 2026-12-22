@@ -23,9 +23,9 @@ async def test_cookie_banner_visible_on_first_visit(page: Page):
     await home.goto()
     await home.expect_channels_loaded(timeout=15000)
 
-    assert (
-        await home.is_cookie_banner_visible()
-    ), "Cookie-баннер не отображается при первом визите на главную"
+    assert await home.is_cookie_banner_visible(), (
+        "Cookie-баннер не отображается при первом визите на главную"
+    )
 
 
 @pytest.mark.e2e
@@ -53,9 +53,9 @@ async def test_cookie_banner_on_schedule_page(page: Page):
     await schedule.goto()
     await schedule.wait_for_load("domcontentloaded")
 
-    assert (
-        await schedule.is_cookie_banner_visible()
-    ), "Cookie-баннер не отображается на странице расписания"
+    assert await schedule.is_cookie_banner_visible(), (
+        "Cookie-баннер не отображается на странице расписания"
+    )
 
 
 @pytest.mark.e2e
@@ -69,6 +69,6 @@ async def test_cookie_banner_on_channel_page(page: Page):
         "h1[data-test='current-channel-name'], h1", state="visible", timeout=15000
     )
 
-    assert (
-        await channel.is_cookie_banner_visible()
-    ), "Cookie-баннер не отображается на странице канала"
+    assert await channel.is_cookie_banner_visible(), (
+        "Cookie-баннер не отображается на странице канала"
+    )

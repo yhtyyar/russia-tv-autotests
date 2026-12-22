@@ -57,9 +57,9 @@ async def test_channel_page_current_program_indicator(page: Page):
         "h1[data-test='current-channel-name'], h1", state="visible", timeout=15000
     )
 
-    assert (
-        await channel.is_current_program_visible()
-    ), "Индикатор текущей передачи не отображается на странице канала"
+    assert await channel.is_current_program_visible(), (
+        "Индикатор текущей передачи не отображается на странице канала"
+    )
 
 
 @pytest.mark.e2e

@@ -30,9 +30,9 @@ async def test_404_page_shows_content(page: Page):
         404,
     ), f"Ожидался статус 200 или 404, получен: {response.status if response else None}"
     text = await page.locator("body").inner_text()
-    assert (
-        "не найдена" in text.lower() or "404" in text
-    ), f"Ожидалось сообщение о том, что страница не найдена, получено: {text[:200]!r}"
+    assert "не найдена" in text.lower() or "404" in text, (
+        f"Ожидалось сообщение о том, что страница не найдена, получено: {text[:200]!r}"
+    )
 
 
 @pytest.mark.e2e

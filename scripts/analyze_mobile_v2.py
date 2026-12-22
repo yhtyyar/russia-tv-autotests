@@ -19,7 +19,9 @@ async def dump_elements(page, selector: str, label: str, max_items: int = 10) ->
         testid = await el.get_attribute("data-testid") or ""
         href = await el.get_attribute("href") or ""
         visible = await el.is_visible()
-        print(f"  [{i}] <{tag}> class='{classes[:50]}' data-testid='{testid}' text='{text}' href='{href}' visible={visible}")
+        print(
+            f"  [{i}] <{tag}> class='{classes[:50]}' data-testid='{testid}' text='{text}' href='{href}' visible={visible}"
+        )
 
 
 async def analyze() -> None:
@@ -65,7 +67,9 @@ async def analyze() -> None:
         await dump_elements(page, "footer *", "Footer elements", 15)
 
         # 8. Cookie баннер (любые элементы с cookie в классе/id)
-        cookie_el = await page.query_selector("[class*='cookie'], [id*='cookie'], [class*='consent'], [id*='consent']")
+        cookie_el = await page.query_selector(
+            "[class*='cookie'], [id*='cookie'], [class*='consent'], [id*='consent']"
+        )
         if cookie_el:
             print("\n--- Cookie баннер ---")
             print(await cookie_el.inner_html())
@@ -73,17 +77,23 @@ async def analyze() -> None:
             print("\n--- Cookie баннер: НЕ НАЙДЕН ---")
 
         # 9. Бургер-меню - клик и дамп
-        burger = await page.query_selector("button[class*='burger'], button[class*='menu'], header button, [aria-label*='меню'], [aria-label*='menu']")
+        burger = await page.query_selector(
+            "button[class*='burger'], button[class*='menu'], header button, [aria-label*='меню'], [aria-label*='menu']"
+        )
         if burger:
             print("\n--- Клик по бургер-меню ---")
             await burger.click()
             await asyncio.sleep(1)
-            await dump_elements(page, "nav a, [role='dialog'] a, .menu a", "Menu items after click", 20)
+            await dump_elements(
+                page, "nav a, [role='dialog'] a, .menu a", "Menu items after click", 20
+            )
             # Закрыть
             await page.keyboard.press("Escape")
 
         # 10. Клик по поиску
-        search_btn = await page.query_selector("button[class*='search'], button[aria-label*='Поиск'], button[aria-label*='search']")
+        search_btn = await page.query_selector(
+            "button[class*='search'], button[aria-label*='Поиск'], button[aria-label*='search']"
+        )
         if search_btn:
             print("\n--- Клик по кнопке поиска ---")
             await search_btn.click()
@@ -95,6 +105,7 @@ async def analyze() -> None:
         print(f"\n=== Размер HTML: {len(body_html)} символов ===")
         # Сохранить полный HTML
         import aiofiles
+
         async with aiofiles.open("reports/mobile_body.html", "w", encoding="utf-8") as f:
             await f.write(body_html)
         print("HTML сохранён в reports/mobile_body.html")

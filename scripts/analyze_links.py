@@ -42,7 +42,9 @@ async def analyze() -> None:
             aria = await btn.get_attribute("aria-label") or ""
             classes = await btn.get_attribute("class") or ""
             visible = await btn.is_visible()
-            print(f"  [{i}] text={text!r:30} aria={aria!r:30} class={classes[:40]!r} visible={visible}")
+            print(
+                f"  [{i}] text={text!r:30} aria={aria!r:30} class={classes[:40]!r} visible={visible}"
+            )
 
         print("\n=== Все изображения (первые 20) ===")
         imgs = await page.query_selector_all("img")

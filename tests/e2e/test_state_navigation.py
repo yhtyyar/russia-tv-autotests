@@ -55,9 +55,9 @@ async def test_home_to_channel_detail_and_back(page: Page):
     await cards.first.click()
     await page.wait_for_url("**region=**", timeout=15000)
     await skip_if_antibot(page)
-    assert (
-        "region=" in page.url and page.url != home.url
-    ), f"Ожидался переход на страницу канала (?region=...), получен URL: {page.url}"
+    assert "region=" in page.url and page.url != home.url, (
+        f"Ожидался переход на страницу канала (?region=...), получен URL: {page.url}"
+    )
 
     await page.go_back()
     await page.wait_for_load_state("domcontentloaded")

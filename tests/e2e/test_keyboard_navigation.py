@@ -77,9 +77,9 @@ async def test_enter_key_activates_search(page: Page):
     await page.keyboard.press("Enter")
     await home.wait_search_debounce()  # проверяем, что пустое состояние НЕ появилось
 
-    assert (
-        not await home.is_empty_state_visible()
-    ), "Поиск по Enter не дал результатов для запроса 'Первый'"
+    assert not await home.is_empty_state_visible(), (
+        "Поиск по Enter не дал результатов для запроса 'Первый'"
+    )
 
 
 @pytest.mark.e2e

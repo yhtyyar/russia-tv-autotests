@@ -40,9 +40,7 @@ async def page_mobile(page: Page):
 @pytest.mark.e2e
 @pytest.mark.visual
 @pytest.mark.asyncio
-async def test_home_page_desktop_baseline(
-    page: Page, request: pytest.FixtureRequest
-):
+async def test_home_page_desktop_baseline(page: Page, request: pytest.FixtureRequest):
     """Сделать и сравнить скриншот главной страницы на десктопе."""
     baseline = BASELINE_DIR / "home_desktop.png"
     actual = ACTUAL_DIR / "home_desktop.png"
@@ -53,9 +51,15 @@ async def test_home_page_desktop_baseline(
 
     # Mask dynamic elements: time, weather, ads, counters, marquees
     mask_selectors = [
-        '[class*="time" i]', '[class*="clock" i]', '[class*="weather" i]',
-        '[class*="ad" i]', '[class*="banner" i]', '[class*="counter" i]',
-        '[class*="marquee" i]', '[class*="ticker" i]', '[id*="ads" i]',
+        '[class*="time" i]',
+        '[class*="clock" i]',
+        '[class*="weather" i]',
+        '[class*="ad" i]',
+        '[class*="banner" i]',
+        '[class*="counter" i]',
+        '[class*="marquee" i]',
+        '[class*="ticker" i]',
+        '[id*="ads" i]',
     ]
     mask_locators = [page.locator(sel) for sel in mask_selectors]
 
@@ -71,24 +75,16 @@ async def test_home_page_desktop_baseline(
         pytest.skip("Эталон обновлён")
 
     if not baseline.exists():
-        pytest.fail(
-            f"Эталон не найден: {baseline}. "
-            "Запустите с --update-baselines"
-        )
+        pytest.fail(f"Эталон не найден: {baseline}. Запустите с --update-baselines")
 
     is_match, diff_ratio = compare_images(baseline, actual, THRESHOLD)
-    assert is_match, (
-        f"Доля отличий {diff_ratio:.2%} превышает "
-        f"порог {THRESHOLD:.0%}"
-    )
+    assert is_match, f"Доля отличий {diff_ratio:.2%} превышает порог {THRESHOLD:.0%}"
 
 
 @pytest.mark.e2e
 @pytest.mark.visual
 @pytest.mark.asyncio
-async def test_home_page_mobile_baseline(
-    page_mobile: Page, request: pytest.FixtureRequest
-):
+async def test_home_page_mobile_baseline(page_mobile: Page, request: pytest.FixtureRequest):
     """Сделать и сравнить скриншот главной страницы на мобильном."""
     baseline = BASELINE_DIR / "home_mobile.png"
     actual = ACTUAL_DIR / "home_mobile.png"
@@ -98,9 +94,15 @@ async def test_home_page_mobile_baseline(
     await home.expect_channels_loaded(timeout=15000)
 
     mask_selectors = [
-        '[class*="time" i]', '[class*="clock" i]', '[class*="weather" i]',
-        '[class*="ad" i]', '[class*="banner" i]', '[class*="counter" i]',
-        '[class*="marquee" i]', '[class*="ticker" i]', '[id*="ads" i]',
+        '[class*="time" i]',
+        '[class*="clock" i]',
+        '[class*="weather" i]',
+        '[class*="ad" i]',
+        '[class*="banner" i]',
+        '[class*="counter" i]',
+        '[class*="marquee" i]',
+        '[class*="ticker" i]',
+        '[id*="ads" i]',
     ]
     mask_locators = [page_mobile.locator(sel) for sel in mask_selectors]
 
@@ -116,13 +118,7 @@ async def test_home_page_mobile_baseline(
         pytest.skip("Эталон обновлён")
 
     if not baseline.exists():
-        pytest.fail(
-            f"Эталон не найден: {baseline}. "
-            "Запустите с --update-baselines"
-        )
+        pytest.fail(f"Эталон не найден: {baseline}. Запустите с --update-baselines")
 
     is_match, diff_ratio = compare_images(baseline, actual, THRESHOLD)
-    assert is_match, (
-        f"Доля отличий {diff_ratio:.2%} превышает "
-        f"порог {THRESHOLD:.0%}"
-    )
+    assert is_match, f"Доля отличий {diff_ratio:.2%} превышает порог {THRESHOLD:.0%}"

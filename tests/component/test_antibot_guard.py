@@ -13,7 +13,9 @@ CHALLENGE = """<html><head><title>x</title><script src="https://servicepipe.tech
 </head><body><div id="js-challenge-loader"></div>
 <script>window.addEventListener('load', () => location.replace('/next?' + Math.random()));
 </script></body></html>"""
-REAL_PAGE = "<html><head><title>Телепрограмма</title></head><body><a href='/x?region=1'>K</a></body></html>"
+REAL_PAGE = (
+    "<html><head><title>Телепрограмма</title></head><body><a href='/x?region=1'>K</a></body></html>"
+)
 
 
 async def _serve(page: Page, pages: list[str]) -> None:

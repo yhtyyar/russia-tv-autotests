@@ -50,9 +50,7 @@ async def test_load_more_increases_channel_count(page: Page):
     after = await home.get_visible_channels()
     after_count = len(after)
 
-    assert (
-        after_count > before_count
-    ), f"Число каналов не выросло: {before_count} -> {after_count}"
+    assert after_count > before_count, f"Число каналов не выросло: {before_count} -> {after_count}"
 
 
 @pytest.mark.e2e

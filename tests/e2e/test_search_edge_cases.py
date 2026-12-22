@@ -44,9 +44,9 @@ async def test_search_equivalence_partitioning(page: Page, query: str, should_ha
     if should_have_results:
         # Проверяем отсутствие события — нужно окно наблюдения, дождаться нечего
         await home.wait_search_debounce()
-        assert (
-            not await home.is_empty_state_visible()
-        ), f"Запрос '{query}' неожиданно показал пустой результат"
+        assert not await home.is_empty_state_visible(), (
+            f"Запрос '{query}' неожиданно показал пустой результат"
+        )
     else:
         await expect(
             page.locator(home.EMPTY_STATE), f"Запрос '{query}' должен показывать пустой результат"

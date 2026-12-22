@@ -26,7 +26,6 @@ async def test_filter_by_category_shows_results(page: Page):
 
     after = await home.get_visible_channels()
     assert len(after) > 0, "После выбора категории 'Спорт' список каналов пуст"
-    assert len(after) < len(
-        before
-    ), f"Выбор категории не отфильтровал список: было {len(before)}, стало {len(after)}"
-
+    assert len(after) < len(before), (
+        f"Выбор категории не отфильтровал список: было {len(before)}, стало {len(after)}"
+    )
