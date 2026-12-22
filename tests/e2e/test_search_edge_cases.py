@@ -8,10 +8,8 @@ import json
 from pathlib import Path
 
 import pytest
-from allure_commons.types import Severity
 from playwright.async_api import Page, expect
 
-import allure
 from pages.home_page import HomePage
 from test_data.factories import SearchQueryFactory
 
@@ -32,9 +30,6 @@ for q in _random_valid_queries:
 @pytest.mark.e2e
 @pytest.mark.parametrize("query,should_have_results", _search_params)
 @pytest.mark.asyncio
-@allure.feature("Поиск")
-@allure.story("Эквивалентное разбиение + граничные значения")
-@allure.severity(Severity.NORMAL)
 async def test_search_equivalence_partitioning(page: Page, query: str, should_have_results: bool):
     """Поиск с различными разбиениями входных данных."""
     home = HomePage(page)

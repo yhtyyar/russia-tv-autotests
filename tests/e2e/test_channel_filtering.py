@@ -1,18 +1,13 @@
 """E2E-тесты фильтрации каналов по категориям."""
 
 import pytest
-from allure_commons.types import Severity
 from playwright.async_api import Page, expect
 
-import allure
 from pages.home_page import HomePage
 
 
 @pytest.mark.e2e
 @pytest.mark.asyncio
-@allure.feature("фильтрации каналов по категориям")
-@allure.story("Выбор категории должен показывать отфильтрованный список каналов")
-@allure.severity(Severity.NORMAL)
 async def test_filter_by_category_shows_results(page: Page):
     """Выбор категории 'Спорт' должен показывать только каналы этой категории."""
     home = HomePage(page)

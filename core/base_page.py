@@ -6,6 +6,7 @@ from typing import Any, Literal
 
 from playwright.async_api import Page
 
+import allure
 from config.settings import get_settings
 from core.logger import get_logger
 from utils.antibot import skip_if_antibot
@@ -53,12 +54,16 @@ class BasePage(ABC):
             **kwargs: Дополнительные аргументы, передаваемые в page.goto.
         """
         logger.info("Navigating to %s", self.url)
+        with allure.step(f"Открыть {self.url}"):
+            await self._goto_with_retry(**kwargs)
+        await skip_if_antibot(self.page)
+
+    async def _goto_with_retry(self, **kwargs: Any) -> None:
         last_err = None
         for attempt in range(1, 4):
             try:
                 await self.page.goto(self.url, **kwargs)
                 logger.info("Loaded %s", self.url)
-                await skip_if_antibot(self.page)
                 return
             except Exception as exc:
                 last_err = exc

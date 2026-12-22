@@ -3,6 +3,7 @@
 import logging
 import os
 from collections.abc import AsyncGenerator
+from pathlib import Path
 from typing import Any
 
 import pytest
@@ -13,6 +14,7 @@ import allure
 from config.settings import Settings, get_settings
 from core.browser_manager import BrowserManager
 from core.logger import setup_logging
+from utils.allure_env import write_environment
 from utils.antibot import SKIP_PREFIX
 
 setup_logging()
@@ -59,6 +61,13 @@ def pytest_runtest_makereport(item: pytest.Item, call: pytest.CallInfo[None]) ->
     report = outcome.get_result()
     if report.when == "call":
         item.stash[FAILED_KEY] = report.failed
+
+
+def pytest_sessionfinish(session: pytest.Session) -> None:
+    """Записать environment.properties в Allure results (один раз, из xdist-контроллера)."""
+    results_dir = session.config.option.allure_report_dir
+    if results_dir and not hasattr(session.config, "workerinput"):
+        write_environment(Path(results_dir), get_settings())
 
 
 def pytest_terminal_summary(terminalreporter: pytest.TerminalReporter) -> None:
@@ -297,6 +306,9 @@ FEATURE_MAP = {
     "test_visual_regression": "Визуальная регрессия",
     "test_mobile_home": "Мобильная версия",
     "test_mobile_navigation": "Мобильная навигация",
+    "test_performance_vitals": "Производительность",
+    "test_chaos_resilience": "Устойчивость к сбоям",
+    "test_critical_paths": "Smoke: критические пути",
 }
 
 
@@ -334,7 +346,7 @@ def _apply_allure_metadata(request: pytest.FixtureRequest) -> None:
     collection time.
     """
     item = request.node
-    if not item.nodeid.startswith("tests/e2e/"):
+    if not item.nodeid.startswith(("tests/e2e/", "tests/smoke/")):
         return
 
     feature, story, title, severity = _resolve_allure_metadata(item)

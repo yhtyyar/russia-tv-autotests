@@ -1,10 +1,8 @@
 """E2E тесты навигации на мобильном устройстве (iPhone 14 Pro)."""
 
 import pytest
-from allure_commons.types import Severity
 from playwright.async_api import Page, expect
 
-import allure
 from pages.home_page import HomePage
 
 
@@ -13,9 +11,6 @@ from pages.home_page import HomePage
 class TestMobileNavigation:
     """Навигационные сценарии на мобильном viewport."""
 
-    @allure.feature("Мобильная навигация")
-    @allure.story("Переход на страницу канала и проверка элементов на mobile")
-    @allure.severity(Severity.NORMAL)
     async def test_mobile_channel_page(self, mobile_page: Page) -> None:
         """Переход на страницу канала и проверка элементов на mobile."""
         home = HomePage(mobile_page)
@@ -36,9 +31,6 @@ class TestMobileNavigation:
         current_program = mobile_page.locator("[data-test='current-channel-program-title']")
         await expect(current_program).to_be_visible(timeout=15000)
 
-    @allure.feature("Мобильная навигация")
-    @allure.story("Возврат с страницы канала на главную (кнопка назад / логотип)")
-    @allure.severity(Severity.NORMAL)
     async def test_mobile_back_to_home(self, mobile_page: Page) -> None:
         """Возврат с страницы канала на главную (кнопка назад / логотип)."""
         home = HomePage(mobile_page)
@@ -55,9 +47,6 @@ class TestMobileNavigation:
         await mobile_page.wait_for_url(home.url, timeout=10000)
         await home.expect_channels_loaded()
 
-    @allure.feature("Мобильная навигация")
-    @allure.story("Кнопка 'Вверх' отображается после скролла на mobile")
-    @allure.severity(Severity.NORMAL)
     async def test_mobile_scroll_to_top(self, mobile_page: Page) -> None:
         """Кнопка 'Вверх' отображается после скролла на mobile."""
         home = HomePage(mobile_page)
