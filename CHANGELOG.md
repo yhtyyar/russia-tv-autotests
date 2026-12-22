@@ -9,6 +9,13 @@
 
 ### Added
 
+- Детектор anti-bot (`utils/antibot.py`): JS-challenge servicepipe, интерактивная капча, страница 403;
+  `BasePage.goto` и smoke/e2e/integration пропускают тест с причиной `blocked by anti-bot: …`,
+  в конце прогона — счётчик таких пропусков, в Allure — категория «Anti-bot block»
+- Контракты robots.txt и sitemap (pydantic), component-тесты Page Object на HTML-фикстурах (#9)
+- `environment.properties` для Allure пишется из фактического запуска (`utils/allure_env.py`)
+- Опция `--video` (по умолчанию `retain-on-failure`); `pytest-xdist` в Makefile (`XDIST`)
+- Неблокирующий `smoke` job в CI; раздел README «Как запускать e2e: доступ без капчи»
 - CI/CD workflow только для ручного запуска (`workflow_dispatch`) с выбором suite и browser
 - JUnit XML артефакты в CI
 - CODEOWNERS, Dependabot, Issue/PR templates
@@ -19,6 +26,14 @@
 
 ### Changed
 
+- `browser` и `playwright_instance` — session scope, `context`/`page` — на тест (loop scope сессии);
+  видео остаётся только у упавших тестов и прикладывается после закрытия страницы
+- Метаданные Allure (feature/story/severity) строятся только в `conftest.py`, дублирующие декораторы убраны
+- `query_selector*` → `locator` в Page Object, `wait_for_selector` → `expect`;
+  `BasePage.wait_for_load` по умолчанию `domcontentloaded`
+- Проверки футера (`href`), meta description и страницы канала (передачи EPG) стали строгими;
+  URL в тестах берутся из `get_settings().base_url`
+- CI: убран Яндекс Браузер на Linux, лишняя матрица в `cross-browser.yml`, smoke добавлен
 - README переписан в профессиональном стиле с таблицами и чёткой структурой
 - `.pre-commit-config.yaml`: удалена несуществующая папка `api/`
 
@@ -55,6 +70,11 @@
 
 ### Removed
 
+- `core/self_healing.py` (`SelfHealingLocator`): тихое «лечение» давало зелёные тесты на чужом элементе
+- `tests/e2e/test_date_picker.py`, `SchedulePage.select_date/get_available_dates/get_programs`,
+  `pages/category_page.py`, `pages/components/navigation.py`, `config/environments.py`
+- `test_category_filter_clickable` (`is_enabled()` на `<li>` всегда истина)
+- Неиспользуемые настройки: `parallel_workers`, `environment`, `GITHUB_TOKEN`, `API_*` в `.env.example`
 - `tests/e2e/test_dark_mode.py` и все связанные методы/селекторы — на живом
   сайте нет переключателя тёмной темы (проверено вручную)
 - Неиспользуемые `ChannelFactory`, `CategoryFactory`, `ScheduleItemFactory` из

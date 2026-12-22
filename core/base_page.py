@@ -20,7 +20,7 @@ class BasePage(ABC):
     Предоставляет общие методы взаимодействия и работу с URL.
     """
 
-    # Общие для всех страниц элементы (проверено на живом сайте, 2026-07-01).
+    # Общие для всех страниц элементы (сверено вручную 2026-07-01; позже не перепроверялось — антибот).
     COOKIE_BANNER = "[data-test='cookie-description']"
     COOKIE_ACCEPT = "button[data-test='cookie-agree-button']"
     FOOTER = "footer"

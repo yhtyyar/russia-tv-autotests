@@ -36,7 +36,7 @@ class HomePage(BasePage):
     _SEARCH_INPUT = "input[placeholder*='название телеканала']"
     LOAD_MORE = "button:has-text('Загрузить еще')"
     _FOOTER_LINKS = "footer a"
-    # Проверено на живом сайте: жанровые категории — это <li data-test="category-button">
+    # Сверено вручную 2026-07-01 (позже не перепроверялось): жанровые категории — это <li data-test="category-button">
     # внутри горизонтального списка (Популярное, Все, Эфирные, Фильмы, Детям, Музыка, ...).
     _CATEGORY_BUTTONS = "li[data-test='category-button']"
     _CATEGORY_ITEMS = "li[data-test='category-button']"
