@@ -13,6 +13,9 @@ CHALLENGE = """<html><head><title>x</title><script src="https://servicepipe.tech
 </head><body><div id="js-challenge-loader"></div>
 <script>window.addEventListener('load', () => location.replace('/next?' + Math.random()));
 </script></body></html>"""
+REDIRECT_LOOP = """<html><head><title>Телепрограмма</title></head><body>
+<script>window.addEventListener('load', () => location.replace('/loop?' + Math.random()));
+</script></body></html>"""
 REAL_PAGE = (
     "<html><head><title>Телепрограмма</title></head><body><a href='/x?region=1'>K</a></body></html>"
 )
@@ -51,6 +54,15 @@ async def test_challenge_that_resolves_to_real_page_continues(page: Page):
     await HomePage(page).goto()
 
     assert "Телепрограмма" in await page.title()
+
+
+@allure.story("Перезагрузка страницы challenge'ем")
+async def test_redirect_loop_without_marker_fails_not_skips(page: Page):
+    """Редирект-петля самого сайта без маркеров anti-bot — это дефект (fail), а не skip."""
+    await _serve(page, [REDIRECT_LOOP])
+
+    with pytest.raises(pytest.fail.Exception, match="заглушки anti-bot не видно"):
+        await HomePage(page).goto()
 
 
 @allure.story("Текст skip-причины")
