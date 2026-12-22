@@ -35,6 +35,17 @@
 ### Smoke / E2E / Mobile (`tests/smoke/`, `tests/e2e/`)
 - Браузерные проверки против живого сайта; без доступа без капчи пропускаются с причиной `blocked by anti-bot`
 
+## Проверки, требующие сверки с живым DOM
+
+Ужесточены без доступа к сайту и могут оказаться красными из-за неверной догадки, а не из-за дефекта:
+- `test_seo_meta.py::test_home_page_has_meta_description` — description обязателен и длиннее 10 символов
+- `test_footer_links.py::test_footer_links_have_valid_href` — href начинается с `/`, `https://`, `http://`, `mailto:` или `tel:`;
+  `test_home_page_footer_links_not_empty` — в футере есть ссылки
+- `test_channel_detail.py::test_channel_page_has_programs` — на `/1kanal?region=21` есть передачи EPG
+- `test_schedule_navigation.py::test_navigation_from_home_to_schedule` — на главной есть `a[href='/epg']`
+
+При первом прогоне с доступом без капчи сверить их с реальным DOM и поправить тест или селектор.
+
 ## Anti-bot
 
 Сайт защищён servicepipe. Защита не обходится. Тест, получивший challenge/капчу/403, **пропускается** (не падает),
