@@ -47,7 +47,7 @@ Do not bypass the site's anti-bot protection (no stealth plugins, UA spoofing, c
 
 - **Type hints**: All public methods must have type annotations
 - **Docstrings**: Google style (`Args`, `Returns`, `Raises`)
-- **Ruff**: Run `uv run ruff check .` and `uv run ruff format .`
+- **Ruff**: Run `uv run ruff check .` and `uv run ruff format .` (CI runs `ruff format --check .`)
 - **MyPy**: Run `uv run mypy .`
 - **Bandit**: Run `uv run bandit -r core/ pages/ utils/ config/`
 

@@ -58,6 +58,8 @@ jobs:
         run: uv sync --extra dev
       - name: Запуск Ruff
         run: uv run ruff check .
+      - name: Проверка форматирования Ruff
+        run: uv run ruff format --check .
       - name: Запуск MyPy
         run: uv run mypy .
       - name: Запуск Bandit
