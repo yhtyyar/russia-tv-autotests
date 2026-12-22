@@ -38,10 +38,6 @@ async def test_navigation_from_home_to_schedule(page: Page):
     await home.goto()
     await home.expect_channels_loaded()
 
-    schedule_link = await page.query_selector(
-        "a[href='/epg']",
-    )
-    if schedule_link:
-        await schedule_link.click()
-        await page.wait_for_url("**/epg**")
-        assert "/epg" in page.url
+    await page.locator("a[href='/epg']").first.click()
+    await page.wait_for_url("**/epg**")
+    assert "/epg" in page.url

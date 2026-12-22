@@ -18,7 +18,7 @@ class SchedulePage(BasePage):
         Returns:
             Список словарей с данными каналов.
         """
-        items = await self.page.query_selector_all(self.CHANNEL_LINKS)
+        items = await self.page.locator(self.CHANNEL_LINKS).all()
         channels = []
         for item in items:
             text = await item.inner_text() or ""

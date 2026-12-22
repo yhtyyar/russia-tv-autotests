@@ -88,10 +88,7 @@ class BasePage(ABC):
         Returns:
             True, если элемент виден, иначе False.
         """
-        element = await self.page.query_selector(selector)
-        if element is None:
-            return False
-        return await element.is_visible()
+        return await self.page.locator(selector).first.is_visible()
 
     async def click(self, selector: str, **kwargs: Any) -> None:
         """Клик по элементу.
@@ -122,11 +119,10 @@ class BasePage(ABC):
         Returns:
             Текстовое содержимое элемента.
         """
-        element = await self.page.query_selector(selector)
-        if element is None:
+        element = self.page.locator(selector).first
+        if await element.count() == 0:
             return ""
-        text = await element.text_content()
-        return text or ""
+        return await element.text_content() or ""
 
     async def is_cookie_banner_visible(self) -> bool:
         """Проверить, виден ли баннер cookie-согласия.

@@ -54,11 +54,11 @@ async def test_home_to_channel_detail_and_back(page: Page):
     await home.goto()
     await home.expect_channels_loaded(timeout=15000)
 
-    cards = await page.query_selector_all("a[href*='region=']")
-    if not cards:
+    cards = page.locator("a[href*='region=']")
+    if await cards.count() == 0:
         pytest.skip("No channel cards available")
 
-    await cards[0].click()
+    await cards.first.click()
     await page.wait_for_url("**region=**", timeout=15000)
     assert (
         "region=" in page.url and page.url != home.url
