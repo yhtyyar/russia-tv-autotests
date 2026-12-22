@@ -16,6 +16,8 @@ from pages.channel_page import ChannelPage
 from pages.home_page import HomePage
 from pages.schedule_page import SchedulePage
 
+VALID_HREF_PREFIXES = ("/", "https://", "http://", "mailto:", "tel:")
+
 
 @pytest.mark.e2e
 @pytest.mark.asyncio
@@ -44,28 +46,28 @@ async def test_home_page_footer_links_not_empty(page: Page):
     await home.expect_channels_loaded(timeout=15000)
 
     links = await home.get_footer_links()
-    if not links:
-        pytest.skip("No footer links found")
-    assert len(links) > 0, "Footer should contain at least one link"
+    assert links, "Footer should contain at least one link"
 
 
 @pytest.mark.e2e
 @pytest.mark.asyncio
 @allure.feature("ссылок в футере и видимости футера")
-@allure.story("Все ссылки футера должны иметь непустые href-атрибуты")
+@allure.story("Все ссылки футера должны иметь корректные href-атрибуты")
 @allure.severity(Severity.NORMAL)
 async def test_footer_links_have_valid_href(page: Page):
-    """Все ссылки футера должны иметь непустые href-атрибуты."""
+    """Все ссылки футера должны иметь непустой href: путь сайта, http(s)-, mailto- или tel-ссылку."""
     home = HomePage(page)
     await home.goto()
     await home.expect_channels_loaded(timeout=15000)
 
     links = await home.get_footer_links()
-    if not links:
-        pytest.skip("No footer links found")
+    assert links, "Footer should contain at least one link"
 
     for link in links:
-        check.is_not_none(link["href"], msg=f"Footer link '{link['text']}' has empty href")
+        check.is_true(
+            link["href"].startswith(VALID_HREF_PREFIXES),
+            msg=f"Footer link '{link['text']}' has invalid href: {link['href']!r}",
+        )
 
 
 @pytest.mark.e2e
