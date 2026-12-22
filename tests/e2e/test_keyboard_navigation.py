@@ -31,7 +31,7 @@ async def test_home_page_tab_navigation(page: Page):
 
     # At least one non-BODY focus should happen
     non_body = [t for t in focused_tags if t and t != "BODY"]
-    assert len(non_body) > 0, "Tab navigation did not focus any interactive element"
+    assert len(non_body) > 0, "Навигация по Tab не сфокусировала ни одного интерактивного элемента"
 
 
 @pytest.mark.e2e
@@ -44,7 +44,7 @@ async def test_search_input_focusable(page: Page):
     await home.expect_channels_loaded(timeout=15000)
 
     if not await home.is_search_visible():
-        pytest.skip("Search input not visible")
+        pytest.skip("Поле поиска не видно")
 
     # Try to focus search via Tab (up to 15 attempts)
     focused_input = False
@@ -56,8 +56,8 @@ async def test_search_input_focusable(page: Page):
             break
 
     if not focused_input:
-        pytest.skip("Search input not reachable via Tab on this layout")
-    assert focused_input, "Search input not focused via keyboard"
+        pytest.skip("Поле поиска недостижимо по Tab в этой раскладке")
+    assert focused_input, "Поле поиска не получило фокус с клавиатуры"
 
 
 @pytest.mark.e2e
@@ -70,7 +70,7 @@ async def test_enter_key_activates_search(page: Page):
     await home.expect_channels_loaded(timeout=15000)
 
     if not await home.is_search_visible():
-        pytest.skip("Search input not visible")
+        pytest.skip("Поле поиска не видно")
 
     await home.search_input.focus()
     await page.keyboard.type("Первый")
@@ -98,4 +98,4 @@ async def test_focus_visible_styles(page: Page):
         const style = window.getComputedStyle(el);
         return style.outlineStyle !== 'none' || style.boxShadow !== 'none';
     }""")
-    assert has_outline, "Focused element has no visible focus indicator"
+    assert has_outline, "У сфокусированного элемента нет видимого индикатора фокуса"

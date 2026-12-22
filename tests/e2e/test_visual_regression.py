@@ -68,18 +68,18 @@ async def test_home_page_desktop_baseline(
 
     if request.config.getoption("--update-baselines"):
         actual.rename(baseline)
-        pytest.skip("Baseline updated")
+        pytest.skip("Эталон обновлён")
 
     if not baseline.exists():
         pytest.fail(
-            f"Baseline not found: {baseline}. "
-            "Run with --update-baselines"
+            f"Эталон не найден: {baseline}. "
+            "Запустите с --update-baselines"
         )
 
     is_match, diff_ratio = compare_images(baseline, actual, THRESHOLD)
     assert is_match, (
-        f"Visual diff ratio {diff_ratio:.2%} exceeds "
-        f"threshold {THRESHOLD:.0%}"
+        f"Доля отличий {diff_ratio:.2%} превышает "
+        f"порог {THRESHOLD:.0%}"
     )
 
 
@@ -113,16 +113,16 @@ async def test_home_page_mobile_baseline(
 
     if request.config.getoption("--update-baselines"):
         actual.rename(baseline)
-        pytest.skip("Baseline updated")
+        pytest.skip("Эталон обновлён")
 
     if not baseline.exists():
         pytest.fail(
-            f"Baseline not found: {baseline}. "
-            "Run with --update-baselines"
+            f"Эталон не найден: {baseline}. "
+            "Запустите с --update-baselines"
         )
 
     is_match, diff_ratio = compare_images(baseline, actual, THRESHOLD)
     assert is_match, (
-        f"Visual diff ratio {diff_ratio:.2%} exceeds "
-        f"threshold {THRESHOLD:.0%}"
+        f"Доля отличий {diff_ratio:.2%} превышает "
+        f"порог {THRESHOLD:.0%}"
     )

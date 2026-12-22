@@ -1,4 +1,4 @@
-"""Pytest fixtures and configuration."""
+"""Фикстуры и конфигурация pytest."""
 
 import logging
 import os
@@ -24,18 +24,18 @@ FAILED_KEY = pytest.StashKey[bool]()
 
 
 def pytest_addoption(parser: pytest.Parser) -> None:
-    """Register custom CLI options."""
+    """Зарегистрировать свои опции командной строки."""
     parser.addoption(
         "--update-baselines",
         action="store_true",
         default=False,
-        help="Update visual regression baseline screenshots",
+        help="Обновить эталонные скриншоты визуальной регрессии",
     )
     parser.addoption(
         "--tracing",
         action="store_true",
         default=False,
-        help="Record Playwright traces for failed E2E tests",
+        help="Писать Playwright trace для упавших E2E-тестов",
     )
     parser.addoption(
         "--video",
@@ -49,13 +49,13 @@ def pytest_addoption(parser: pytest.Parser) -> None:
         action="store",
         default=None,
         choices=["browserstack", "sauce"],
-        help="Run tests on cloud provider (browserstack or sauce)",
+        help="Запустить тесты у облачного провайдера (browserstack или sauce)",
     )
 
 
 @pytest.hookimpl(tryfirst=True, hookwrapper=True)
 def pytest_runtest_makereport(item: pytest.Item, call: pytest.CallInfo[None]) -> None:
-    """Track test outcome for artifact collection in fixture teardown."""
+    """Запомнить исход теста: по нему фикстуры собирают артефакты при завершении."""
     outcome = yield
     report = outcome.get_result()
     if report.when == "call":
@@ -75,13 +75,13 @@ def pytest_terminal_summary(terminalreporter: pytest.TerminalReporter) -> None:
     blocked = sum(1 for report in skipped if SKIP_PREFIX in str(report.longrepr))
     if blocked:
         terminalreporter.write_sep(
-            "-", f"anti-bot: {blocked} of {len(skipped)} skips - site returned challenge/captcha"
+            "-", f"anti-bot: {blocked} из {len(skipped)} пропусков — сайт отдал challenge/капчу"
         )
 
 
 @pytest.fixture(scope="session")
 def settings() -> Settings:
-    """Provide project settings."""
+    """Настройки проекта."""
     return get_settings()
 
 
@@ -98,7 +98,7 @@ MOBILE_USER_AGENT = (
 
 @pytest_asyncio.fixture(**SESSION_LOOP)
 async def playwright_instance() -> AsyncGenerator[Playwright, None]:
-    """Provide Playwright instance for the whole session."""
+    """Экземпляр Playwright на всю сессию."""
     async with async_playwright() as pw:
         yield pw
 
@@ -107,7 +107,7 @@ async def playwright_instance() -> AsyncGenerator[Playwright, None]:
 async def browser(
     playwright_instance: Playwright, request: pytest.FixtureRequest
 ) -> AsyncGenerator[Browser, None]:
-    """Provide launched browser for the test session.
+    """Запущенный браузер на всю сессию.
 
     Поддерживает chromium, firefox, webkit и yandex (через chromium
     с кастомным executable_path). Также поддерживает remote cloud providers
@@ -218,7 +218,7 @@ async def _page_with_artifacts(
 async def context(
     browser: Browser, request: pytest.FixtureRequest
 ) -> AsyncGenerator[BrowserContext, None]:
-    """Provide fresh desktop browser context (artifacts only on failure)."""
+    """Новый десктопный контекст браузера (артефакты — только у упавших тестов)."""
     async for ctx in _context_with_artifacts(
         browser, request, viewport={"width": 1920, "height": 1080}
     ):
@@ -229,7 +229,7 @@ async def context(
 async def mobile_context(
     browser: Browser, request: pytest.FixtureRequest
 ) -> AsyncGenerator[BrowserContext, None]:
-    """Provide fresh mobile browser context (artifacts only on failure)."""
+    """Новый мобильный контекст браузера (артефакты — только у упавших тестов)."""
     async for ctx in _context_with_artifacts(
         browser,
         request,
@@ -246,7 +246,7 @@ async def mobile_context(
 async def page(
     context: BrowserContext, request: pytest.FixtureRequest
 ) -> AsyncGenerator[Page, None]:
-    """Provide fresh desktop page."""
+    """Новая десктопная страница."""
     async for p in _page_with_artifacts(context, request):
         yield p
 
@@ -255,7 +255,7 @@ async def page(
 async def mobile_page(
     mobile_context: BrowserContext, request: pytest.FixtureRequest
 ) -> AsyncGenerator[Page, None]:
-    """Provide fresh mobile page."""
+    """Новая мобильная страница."""
     async for p in _page_with_artifacts(mobile_context, request):
         yield p
 
@@ -304,10 +304,10 @@ FEATURE_MAP = {
 
 
 def _resolve_allure_metadata(item: pytest.Item) -> tuple[str, str, str, str]:
-    """Derive Allure feature/story/title/severity from a test item.
+    """Вывести Allure feature/story/title/severity из теста.
 
     Args:
-        item: Collected pytest test item.
+        item: Собранный тест pytest.
 
     Returns:
         Кортеж (feature, story, title, severity_name).
@@ -330,11 +330,10 @@ def _resolve_allure_metadata(item: pytest.Item) -> tuple[str, str, str, str]:
 
 @pytest.fixture(autouse=True)
 def _apply_allure_metadata(request: pytest.FixtureRequest) -> None:
-    """Apply dynamic Allure feature/story/title/severity for the running test.
+    """Применить динамические Allure feature/story/title/severity к выполняемому тесту.
 
-    Must run during test execution (not collection) — allure.dynamic.* writes
-    into the currently-executing test's context, which does not exist yet at
-    collection time.
+    Выполняется во время теста, а не сбора: allure.dynamic.* пишет в контекст
+    выполняемого теста, которого на этапе сбора ещё нет.
     """
     item = request.node
     if not item.nodeid.startswith(("tests/e2e/", "tests/smoke/")):
@@ -350,7 +349,7 @@ def _apply_allure_metadata(request: pytest.FixtureRequest) -> None:
 
 @pytest.fixture(autouse=True)
 def _env_setup() -> None:
-    """Ensure required directories exist before each test."""
+    """Создать нужные каталоги перед каждым тестом."""
     os.makedirs("reports/allure-results", exist_ok=True)
     os.makedirs("reports/screenshots", exist_ok=True)
     os.makedirs("reports/html-report", exist_ok=True)

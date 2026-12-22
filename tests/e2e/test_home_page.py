@@ -17,10 +17,10 @@ async def test_home_page_loads_successfully(page: Page):
     await home.expect_channels_loaded()
 
     channels = await home.get_visible_channels()
-    assert len(channels) > 0, "No channel cards found on home page"
+    assert len(channels) > 0, "На главной странице не найдено карточек каналов"
 
     categories = await home.get_categories()
-    assert len(categories) > 0, "No category filters found"
+    assert len(categories) > 0, "Фильтры категорий не найдены"
 
 
 @pytest.mark.e2e

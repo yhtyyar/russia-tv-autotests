@@ -37,7 +37,7 @@ async def test_search_equivalence_partitioning(page: Page, query: str, should_ha
     await home.expect_channels_loaded(timeout=15000)
 
     if not await home.is_search_visible():
-        pytest.skip("Search input not visible")
+        pytest.skip("Поле поиска не видно")
 
     await home.search(query)
 

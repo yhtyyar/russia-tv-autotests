@@ -1,1 +1,1 @@
-"""Smoke tests — fast critical-path validation."""
+"""Smoke-тесты: быстрая проверка критических путей."""

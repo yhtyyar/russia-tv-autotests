@@ -16,7 +16,7 @@ from pages.schedule_page import SchedulePage
 @pytest.mark.e2e
 @pytest.mark.accessibility
 @pytest.mark.xfail(
-    reason="External site has known critical image-alt a11y violations",
+    reason="На внешнем сайте есть известные критичные нарушения a11y (image-alt)",
     strict=False,
 )
 @pytest.mark.asyncio
@@ -49,14 +49,14 @@ async def test_home_page_accessibility(page: Page):
 
     critical = [v for v in violations if v.get("impact") == "critical"]
     serious = [v for v in violations if v.get("impact") == "serious"]
-    check.equal(len(serious), 0, msg=f"Serious a11y violations: {len(serious)}")
-    assert len(critical) == 0, f"Critical a11y violations: {len(critical)} — {critical[0]['help']}"
+    check.equal(len(serious), 0, msg=f"Серьёзные нарушения a11y: {len(serious)}")
+    assert len(critical) == 0, f"Критичные нарушения a11y: {len(critical)} — {critical[0]['help']}"
 
 
 @pytest.mark.e2e
 @pytest.mark.accessibility
 @pytest.mark.xfail(
-    reason="External site has known critical image-alt a11y violations",
+    reason="На внешнем сайте есть известные критичные нарушения a11y (image-alt)",
     strict=False,
 )
 @pytest.mark.asyncio
@@ -87,7 +87,7 @@ async def test_schedule_page_accessibility(page: Page):
     )
 
     critical = [v for v in violations if v.get("impact") == "critical"]
-    assert len(critical) == 0, f"Critical a11y violations on schedule: {len(critical)}"
+    assert len(critical) == 0, f"Критичные нарушения a11y на странице расписания: {len(critical)}"
 
 
 @pytest.mark.e2e
@@ -104,6 +104,6 @@ async def test_focus_management_on_search(page: Page):
         await page.keyboard.press("Tab")
         focused = await page.evaluate("() => document.activeElement.tagName")
         # After tabbing, something should be focused
-        assert focused != "BODY", "No element received keyboard focus"
+        assert focused != "BODY", "Ни один элемент не получил фокус с клавиатуры"
     else:
-        pytest.skip("Search input not visible for focus test")
+        pytest.skip("Поле поиска не видно, проверка фокуса невозможна")

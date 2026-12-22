@@ -22,8 +22,8 @@ async def test_load_more_button_visible(page: Page):
 
     visible = await home.is_element_visible(home.LOAD_MORE)
     if not visible:
-        pytest.skip("Load more button not present")
-    assert visible, "Load more button should be visible"
+        pytest.skip("Кнопка «Загрузить еще» отсутствует")
+    assert visible, "Кнопка «Загрузить еще» должна быть видна"
 
 
 @pytest.mark.e2e
@@ -35,7 +35,7 @@ async def test_load_more_increases_channel_count(page: Page):
     await home.expect_channels_loaded(timeout=15000)
 
     if not await home.is_element_visible(home.LOAD_MORE):
-        pytest.skip("Load more button not present")
+        pytest.skip("Кнопка «Загрузить еще» отсутствует")
 
     before = await home.get_visible_channels()
     before_count = len(before)
@@ -52,7 +52,7 @@ async def test_load_more_increases_channel_count(page: Page):
 
     assert (
         after_count > before_count
-    ), f"Channel count did not increase: {before_count} -> {after_count}"
+    ), f"Число каналов не выросло: {before_count} -> {after_count}"
 
 
 @pytest.mark.e2e
@@ -67,7 +67,7 @@ async def test_load_more_on_mobile(page: Page):
     await home.expect_channels_loaded(timeout=15000)
 
     if not await home.is_element_visible(home.LOAD_MORE):
-        pytest.skip("Load more button not present")
+        pytest.skip("Кнопка «Загрузить еще» отсутствует")
 
     before = len(await home.get_visible_channels())
     await home.click_load_more()
@@ -78,4 +78,4 @@ async def test_load_more_on_mobile(page: Page):
     )
     after = len(await home.get_visible_channels())
 
-    assert after > before, "Load more did not work on mobile"
+    assert after > before, "«Загрузить еще» не сработала на мобильном"

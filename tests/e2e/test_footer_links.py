@@ -26,7 +26,7 @@ async def test_home_page_footer_visible(page: Page):
     await home.expect_channels_loaded(timeout=15000)
 
     visible = await home.is_footer_visible()
-    assert visible, "Footer is not visible on home page"
+    assert visible, "Футер не виден на главной странице"
 
 
 @pytest.mark.e2e
@@ -38,7 +38,7 @@ async def test_home_page_footer_links_not_empty(page: Page):
     await home.expect_channels_loaded(timeout=15000)
 
     links = await home.get_footer_links()
-    assert links, "Footer should contain at least one link"
+    assert links, "В футере должна быть хотя бы одна ссылка"
 
 
 @pytest.mark.e2e
@@ -50,12 +50,12 @@ async def test_footer_links_have_valid_href(page: Page):
     await home.expect_channels_loaded(timeout=15000)
 
     links = await home.get_footer_links()
-    assert links, "Footer should contain at least one link"
+    assert links, "В футере должна быть хотя бы одна ссылка"
 
     for link in links:
         check.is_true(
             link["href"].startswith(VALID_HREF_PREFIXES),
-            msg=f"Footer link '{link['text']}' has invalid href: {link['href']!r}",
+            msg=f"Ссылка футера '{link['text']}' имеет некорректный href: {link['href']!r}",
         )
 
 
@@ -70,7 +70,7 @@ async def test_schedule_page_footer_visible(page: Page):
     # Footer might be below fold, scroll to bottom
     await page.evaluate("() => window.scrollTo(0, document.body.scrollHeight)")
     await page.wait_for_selector(schedule.FOOTER, state="visible", timeout=5000)
-    assert await schedule.is_footer_visible(), "Footer is not visible on schedule page"
+    assert await schedule.is_footer_visible(), "Футер не виден на странице расписания"
 
 
 @pytest.mark.e2e
@@ -87,4 +87,4 @@ async def test_channel_page_footer_visible(page: Page):
     # Scroll to bottom to reveal footer
     await page.evaluate("() => window.scrollTo(0, document.body.scrollHeight)")
     await page.wait_for_selector(channel.FOOTER, state="visible", timeout=5000)
-    assert await channel.is_footer_visible(), "Footer is not visible on channel page"
+    assert await channel.is_footer_visible(), "Футер не виден на странице канала"

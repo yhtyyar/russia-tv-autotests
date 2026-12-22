@@ -90,4 +90,4 @@ async def test_channel_page_meta_tags(page: Page):
     )
 
     meta = await channel.get_meta_tags()
-    assert meta["title"], "Channel page title is empty"
+    assert meta["title"], "Title страницы канала пуст"

@@ -25,7 +25,7 @@ async def test_home_page_has_title(page: Page):
     await home.expect_channels_loaded(timeout=15000)
 
     meta = await home.get_meta_tags()
-    assert meta["title"], "Home page title is empty"
+    assert meta["title"], "Title главной страницы пуст"
 
 
 @pytest.mark.e2e
@@ -37,7 +37,7 @@ async def test_home_page_has_meta_description(page: Page):
     await home.expect_channels_loaded(timeout=15000)
 
     meta = await home.get_meta_tags()
-    assert len(meta["description"]) > 10, f"Meta description missing or too short: {meta}"
+    assert len(meta["description"]) > 10, f"Meta description отсутствует или слишком короткий: {meta}"
 
 
 @pytest.mark.e2e
@@ -49,7 +49,7 @@ async def test_schedule_page_has_title(page: Page):
     await schedule.wait_for_load("domcontentloaded")
 
     meta = await schedule.get_meta_tags()
-    assert meta["title"], "Schedule page title is empty"
+    assert meta["title"], "Title страницы расписания пуст"
 
 
 @pytest.mark.e2e
@@ -64,7 +64,7 @@ async def test_channel_page_has_title(page: Page):
     )
 
     meta = await channel.get_meta_tags()
-    assert meta["title"], "Channel page title is empty"
+    assert meta["title"], "Title страницы канала пуст"
 
 
 @pytest.mark.e2e
@@ -76,4 +76,4 @@ async def test_home_page_has_canonical_link(page: Page):
     await home.expect_channels_loaded(timeout=15000)
 
     meta = await home.get_meta_tags()
-    assert meta["canonical"], "Canonical link is missing on home page"
+    assert meta["canonical"], "На главной нет canonical-ссылки"

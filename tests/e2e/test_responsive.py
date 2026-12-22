@@ -18,12 +18,12 @@ async def test_home_page_mobile_viewport(page: Page):
     await home.expect_channels_loaded()
 
     channels = await home.get_visible_channels()
-    assert len(channels) > 0, "No channels loaded on mobile"
+    assert len(channels) > 0, "На мобильном не загрузились каналы"
 
     has_horizontal_scroll = await page.evaluate(
         "() => document.body.scrollWidth > window.innerWidth"
     )
-    assert not has_horizontal_scroll, "Horizontal scroll detected on mobile viewport"
+    assert not has_horizontal_scroll, "На мобильном вьюпорте появился горизонтальный скролл"
 
 
 @pytest.mark.e2e
@@ -38,7 +38,7 @@ async def test_home_page_tablet_viewport(page: Page):
     await home.expect_channels_loaded()
 
     channels = await home.get_visible_channels()
-    assert len(channels) > 0, "No channels loaded on tablet"
+    assert len(channels) > 0, "На планшете не загрузились каналы"
 
 
 @pytest.mark.e2e
@@ -55,4 +55,4 @@ async def test_mobile_viewport_no_horizontal_scroll(page: Page):
     has_horizontal_scroll = await page.evaluate(
         "() => document.body.scrollWidth > window.innerWidth"
     )
-    assert not has_horizontal_scroll, "Horizontal scroll detected on mobile viewport"
+    assert not has_horizontal_scroll, "На мобильном вьюпорте появился горизонтальный скролл"

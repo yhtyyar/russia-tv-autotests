@@ -50,7 +50,7 @@ async def test_home_to_channel_detail_and_back(page: Page):
 
     cards = page.locator("a[href*='region=']")
     if await cards.count() == 0:
-        pytest.skip("No channel cards available")
+        pytest.skip("Карточки каналов недоступны")
 
     await cards.first.click()
     await page.wait_for_url("**region=**", timeout=15000)
@@ -77,7 +77,7 @@ async def test_schedule_to_channel_detail(page: Page):
 
     links = await schedule.get_channel_links()
     if not links:
-        pytest.skip("No channel links on schedule page")
+        pytest.skip("На странице расписания нет ссылок на каналы")
 
     # Извлечь slug из href вида "/1kanal?region=21" (реальная схема URL сайта)
     href = links[0].get("href", "")

@@ -26,7 +26,7 @@ async def test_search_no_results_shows_empty_state(page: Page):
     await home.expect_channels_loaded(timeout=15000)
 
     if not await home.is_search_visible():
-        pytest.skip("Search not visible")
+        pytest.skip("Поле поиска не видно")
 
     await home.search("xyznonexistent12345")
     await page.wait_for_selector(home.EMPTY_STATE, state="visible", timeout=10000)

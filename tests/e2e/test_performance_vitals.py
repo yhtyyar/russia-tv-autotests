@@ -21,7 +21,7 @@ _HISTORY_PATH = Path("reports/performance/history.json")
 
 
 def _save_vitals(page_name: str, vitals: dict) -> None:
-    """Append vitals to performance history JSON."""
+    """Дописать метрики в JSON с историей производительности."""
     _HISTORY_PATH.parent.mkdir(parents=True, exist_ok=True)
     history: list = []
     if _HISTORY_PATH.exists():

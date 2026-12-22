@@ -35,7 +35,7 @@ async def test_home_page_loads_channels(page: Page):
     await home.goto()
     await home.expect_channels_loaded(timeout=15000)
     channels = await home.get_visible_channels()
-    assert len(channels) > 0, "No channels rendered on home page"
+    assert len(channels) > 0, "На главной не отрисованы каналы"
 
 
 @pytest.mark.smoke
@@ -56,4 +56,4 @@ async def test_search_input_exists(page: Page):
     await home.goto()
     await home.expect_channels_loaded(timeout=15000)
     visible = await home.is_search_visible()
-    assert visible, "Search input is not visible"
+    assert visible, "Поле поиска не видно"

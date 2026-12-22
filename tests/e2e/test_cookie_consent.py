@@ -42,7 +42,7 @@ async def test_cookie_accept_dismisses_banner(page: Page):
     await page.wait_for_selector(home.COOKIE_BANNER, state="hidden", timeout=5000)
 
     visible = await home.is_cookie_banner_visible()
-    assert not visible, "Cookie banner should be hidden after accept"
+    assert not visible, "Cookie-баннер должен скрываться после принятия"
 
 
 @pytest.mark.e2e
