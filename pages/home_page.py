@@ -3,9 +3,9 @@
 from typing import TypedDict
 
 from playwright.async_api import Locator
+from playwright.async_api import TimeoutError as PlaywrightTimeoutError
 
 from core.base_page import BasePage
-from core.self_healing import SelfHealingLocator
 
 
 class ChannelInfo(TypedDict):
@@ -34,7 +34,6 @@ class HomePage(BasePage):
     _CHANNEL_LOGOS = "img[src*='channel']"
     _NAV_LINKS = "nav a, header a"
     _SEARCH_INPUT = "input[placeholder*='название телеканала']"
-    _SEARCH_INPUT_ALT = "input[type='search']"
     LOAD_MORE = "button:has-text('Загрузить еще')"
     _FOOTER_LINKS = "footer a"
     # Проверено на живом сайте: жанровые категории — это <li data-test="category-button">
@@ -105,37 +104,34 @@ class HomePage(BasePage):
         """
         await self.page.locator(self._CATEGORY_BUTTONS, has_text=name).first.click()
 
-    async def _get_search_locator(self) -> SelfHealingLocator:
-        """Вернуть self-healing локатор для поискового поля."""
-        return SelfHealingLocator(
-            self.page,
-            self._SEARCH_INPUT,
-            fallbacks=[self._SEARCH_INPUT_ALT],
-        )
+    @property
+    def search_input(self) -> Locator:
+        """Локатор поля поиска на главной (десктоп)."""
+        return self.page.locator(self._SEARCH_INPUT)
 
     async def search(self, query: str) -> None:
-        """Ввести поисковый запрос с self-healing fallback.
+        """Ввести поисковый запрос и нажать Enter.
 
         Args:
             query: Текст для ввода в поиск.
         """
-        locator = await self._get_search_locator()
-        search_input = await locator.find()
-        await search_input.fill(query)
-        await search_input.press("Enter")
+        await self.search_input.fill(query)
+        await self.search_input.press("Enter")
 
-    async def is_search_visible(self) -> bool:
-        """Проверить, видно ли поле поиска (с self-healing).
+    async def is_search_visible(self, timeout: int = 5000) -> bool:
+        """Дождаться появления поля поиска и сообщить, видно ли оно.
+
+        Args:
+            timeout: Сколько ждать появления поля, мс.
 
         Returns:
-            True, если поле поиска видно.
+            True, если поле поиска стало видимым за timeout.
         """
         try:
-            locator = await self._get_search_locator()
-            search_input = await locator.find()
-            return await search_input.is_visible()
-        except Exception:
+            await self.search_input.first.wait_for(state="visible", timeout=timeout)
+        except PlaywrightTimeoutError:
             return False
+        return True
 
     async def click_load_more(self) -> None:
         """Клик по кнопке «Показать ещё», если она есть."""
@@ -288,17 +284,3 @@ class HomePage(BasePage):
             True, если элемент пустого состояния виден.
         """
         return await self.is_element_visible(self.EMPTY_STATE)
-
-    async def get_search_input_selector(self) -> str:
-        """Вернуть первый видимый селектор поля поиска.
-
-        Returns:
-            CSS-селектор для поля поиска.
-        """
-        for selector in (self._SEARCH_INPUT, self._SEARCH_INPUT_ALT):
-            element = await self.page.query_selector(selector)
-            if element is not None:
-                visible = await element.is_visible()
-                if visible:
-                    return selector
-        return self._SEARCH_INPUT

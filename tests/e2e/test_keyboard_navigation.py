@@ -83,8 +83,7 @@ async def test_enter_key_activates_search(page: Page):
     if not await home.is_search_visible():
         pytest.skip("Search input not visible")
 
-    selector = await home.get_search_input_selector()
-    await page.focus(selector)
+    await home.search_input.focus()
     await page.keyboard.type("Первый")
     await page.keyboard.press("Enter")
     await home.wait_search_debounce()  # проверяем, что пустое состояние НЕ появилось

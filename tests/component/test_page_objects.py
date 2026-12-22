@@ -1,14 +1,13 @@
-"""Компонентные тесты Page Object и self-healing локаторов на HTML-фикстурах.
+"""Компонентные тесты Page Object на HTML-фикстурах.
 
-Проверяют логику фреймворка (разбор карточек, дедупликацию, ожидания, лечение
-локаторов) отдельно от состояния живого сайта.
+Проверяют логику фреймворка (разбор карточек, дедупликацию, ожидания)
+отдельно от состояния живого сайта.
 """
 
 import pytest
 from playwright.async_api import Page, expect
 
 import allure
-from core.self_healing import CssPartialMatchFallback, SelfHealingLocator, TextContentFallback
 from pages.channel_page import ChannelPage
 from pages.home_page import HomePage
 
@@ -115,39 +114,13 @@ async def test_channel_page_name_and_programs(site: Page):
     ]
 
 
-@allure.story("Self-healing локаторы")
-async def test_explicit_fallback_used_when_primary_is_broken(site: Page):
-    await HomePage(site).goto()
+@allure.story("HomePage")
+async def test_search_is_not_silently_healed_when_selector_breaks(site: Page):
+    """Сменился placeholder — PO честно сообщает «поля нет», а не подставляет другой элемент."""
+    home = HomePage(site)
+    await home.goto()
+    assert await home.is_search_visible(timeout=1000)
 
-    locator = await SelfHealingLocator(
-        site, "input[data-test='renamed-search']", fallbacks=["header input"]
-    ).find(timeout=300)
+    await site.evaluate("document.querySelector('header input').placeholder = 'Поиск'")
 
-    await expect(locator).to_have_attribute("placeholder", "Введите название телеканала")
-
-
-@allure.story("Self-healing локаторы")
-async def test_partial_attribute_strategy_heals_changed_value(site: Page):
-    """Значение атрибута изменилось («название» → «Введите название») — лечится частичным совпадением.
-
-    Регрессия: раньше стратегия собирала из селектора невалидный CSS и падала с ошибкой.
-    """
-    await HomePage(site).goto()
-
-    locator = await SelfHealingLocator(
-        site, "input[placeholder='название телеканала']", strategies=[CssPartialMatchFallback()]
-    ).find(timeout=300)
-
-    await expect(locator).to_have_attribute("placeholder", "Введите название телеканала")
-
-
-@allure.story("Self-healing локаторы")
-async def test_text_strategy_returns_element_not_document_root(site: Page):
-    """Лечение по тексту возвращает саму кнопку, а не <html>, который тоже «содержит» текст."""
-    await HomePage(site).goto()
-
-    locator = await SelfHealingLocator(
-        site, "button[aria-label='Согласен']", strategies=[TextContentFallback()]
-    ).find(timeout=300)
-
-    assert await locator.evaluate("el => el.tagName") == "BUTTON"
+    assert not await home.is_search_visible(timeout=300)
