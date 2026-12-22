@@ -8,6 +8,7 @@ from playwright.async_api import Page
 
 from config.settings import get_settings
 from core.logger import get_logger
+from utils.antibot import skip_if_antibot
 
 logger = get_logger(__name__)
 
@@ -46,6 +47,8 @@ class BasePage(ABC):
     async def goto(self, **kwargs: Any) -> None:
         """Навигация на URL страницы с retry при сетевых ошибках.
 
+        Если сайт ответил заглушкой anti-bot (challenge/капча), тест пропускается.
+
         Args:
             **kwargs: Дополнительные аргументы, передаваемые в page.goto.
         """
@@ -55,6 +58,7 @@ class BasePage(ABC):
             try:
                 await self.page.goto(self.url, **kwargs)
                 logger.info("Loaded %s", self.url)
+                await skip_if_antibot(self.page)
                 return
             except Exception as exc:
                 last_err = exc

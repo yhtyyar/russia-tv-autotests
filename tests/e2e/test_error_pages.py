@@ -14,6 +14,7 @@ from playwright.async_api import Page
 
 import allure
 from pages.home_page import HomePage
+from utils.antibot import skip_if_antibot
 
 
 @pytest.mark.e2e
@@ -25,6 +26,7 @@ from pages.home_page import HomePage
 async def test_404_page_shows_content(page: Page):
     """Несуществующий путь должен возвращать 404 или fallback-страницу."""
     response = await page.goto("https://russia-tv.online/nonexistent-page-12345")
+    await skip_if_antibot(page)
     assert response is not None and response.status in (
         200,
         404,
@@ -44,6 +46,7 @@ async def test_404_page_shows_content(page: Page):
 async def test_invalid_url_parameter(page: Page):
     """Невалидные query-параметры не должны падать сайт."""
     response = await page.goto("https://russia-tv.online/?region=invalid_region_999")
+    await skip_if_antibot(page)
     assert response is not None and response.status == 200
     home = HomePage(page)
     await home.expect_channels_loaded(timeout=15000)

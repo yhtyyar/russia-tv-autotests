@@ -12,6 +12,7 @@ import allure
 from config.settings import Settings, get_settings
 from core.browser_manager import BrowserManager
 from core.logger import setup_logging
+from utils.antibot import SKIP_PREFIX
 
 setup_logging()
 
@@ -50,6 +51,16 @@ def pytest_runtest_makereport(item: pytest.Item, call: pytest.CallInfo[None]) ->
     report = outcome.get_result()
     if report.when == "call":
         item.stash[FAILED_KEY] = report.failed
+
+
+def pytest_terminal_summary(terminalreporter: pytest.TerminalReporter) -> None:
+    """Показать, сколько тестов пропущено из-за anti-bot, а не из-за самих проверок."""
+    skipped = terminalreporter.stats.get("skipped", [])
+    blocked = sum(1 for report in skipped if SKIP_PREFIX in str(report.longrepr))
+    if blocked:
+        terminalreporter.write_sep(
+            "-", f"anti-bot: {blocked} of {len(skipped)} skips - site returned challenge/captcha"
+        )
 
 
 @pytest.fixture(scope="session")

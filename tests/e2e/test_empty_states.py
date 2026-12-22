@@ -14,6 +14,7 @@ import allure
 from pages.channel_page import ChannelPage
 from pages.home_page import HomePage
 from pages.schedule_page import SchedulePage
+from utils.antibot import skip_if_antibot
 
 
 @pytest.mark.e2e
@@ -45,6 +46,7 @@ async def test_search_no_results_shows_empty_state(page: Page):
 async def test_invalid_category_url_loads_without_crash(page: Page):
     """Переход на несуществующую категорию не должен падать."""
     response = await page.goto("https://russia-tv.online/category/nonexistent-xyz")
+    await skip_if_antibot(page)
     assert response is not None and response.status in (200, 404)
 
     text = await page.locator("body").inner_text()
