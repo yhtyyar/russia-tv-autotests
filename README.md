@@ -14,6 +14,16 @@
 
 ---
 
+> **In English.** Test automation framework for [russia-tv.online](https://russia-tv.online/), a Nuxt.js
+> SPA with TV listings. Python 3.12, pytest, Playwright (async) and httpx; layered as unit, component,
+> contract, integration and e2e suites with a Page Object Model. The site sits behind an anti-bot
+> service, which is **not** circumvented: a test that meets a challenge, captcha or 403 is skipped with
+> the reason `blocked by anti-bot: …` instead of failing or passing against a placeholder page, and
+> those skips are counted in the pytest summary and in an Allure category. CI runs lint, unit,
+> component and integration on every push; e2e and mobile are manual, because GitHub runners are
+> blocked by the site. [Allure report](https://yhtyyar.github.io/russia-tv-autotests/allure/) ·
+> the rest of this README is in Russian.
+
 Фреймворк автоматизированного тестирования для [russia-tv.online](https://russia-tv.online/) — телепрограммы на Nuxt.js SPA.
 
 **[Allure-отчётность](https://yhtyyar.github.io/russia-tv-autotests/allure/)** — тренды, скриншоты, история прогонов.  
