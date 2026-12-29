@@ -1,8 +1,11 @@
 """E2E-тесты главной страницы russia-tv.online."""
 
-import pytest
-from playwright.async_api import Page
+import re
 
+import pytest
+from playwright.async_api import Page, expect
+
+from pages.channel_page import ChannelPage
 from pages.home_page import HomePage
 from utils.screenshot_utils import capture_full_page
 
@@ -38,18 +41,56 @@ async def test_home_page_has_channel_names(page: Page):
 
 @pytest.mark.e2e
 @pytest.mark.asyncio
+async def test_card_shows_current_program(page: Page):
+    """На карточке видна передача, а не остаток времени («Осталось N мин»)."""
+    home = HomePage(page)
+    await home.goto()
+    await home.expect_channels_loaded(timeout=15000)
+
+    await expect(home.card_program("Первый канал"), "Нет текущей передачи").to_have_text(
+        re.compile(r"\S")
+    )
+
+    card = next(c for c in await home.get_visible_channels() if c["name"] == "Первый канал")
+    assert card["program"], f"Передача видна на карточке, но не разобрана: {card}"
+    assert not re.match(r"(осталось|ещ[её])\s+\d", card["program"], re.IGNORECASE), (
+        f"Вместо передачи — остаток времени: {card}"
+    )
+
+
+@pytest.mark.e2e
+@pytest.mark.asyncio
 async def test_search_functionality(page: Page):
-    """Поиск должен принимать ввод и отправлять запрос."""
+    """Поиск должен показывать под полем каналы, подходящие под запрос."""
     home = HomePage(page)
     await home.goto()
     await home.expect_channels_loaded(timeout=15000)
 
     await home.search("Первый")
-    await home.wait_search_debounce()  # проверяем, что пустое состояние НЕ появилось
+    await expect(home.search_results().first, "Список результатов не появился").to_be_visible()
 
-    assert not await home.is_empty_state_visible(), "Поиск 'Первый' неожиданно не дал результатов"
-    screenshot_path = await capture_full_page(page, "search_results")
-    assert screenshot_path is not None
+    names = [result["name"] for result in await home.get_search_results()]
+    assert "Первый канал" in names, f"По запросу 'Первый' нет 'Первый канал': {names}"
+
+
+@pytest.mark.e2e
+@pytest.mark.asyncio
+async def test_search_result_opens_channel(page: Page):
+    """Нажатие на результат поиска открывает именно этот канал, а не первый в списке."""
+    home = HomePage(page)
+    await home.goto()
+    await home.expect_channels_loaded(timeout=15000)
+
+    await home.search("Мир")
+    await expect(home.search_results().nth(1)).to_be_visible()
+    names = [result["name"] for result in await home.get_search_results()]
+    assert names[0] != "МИР-24", f"Канал стал первым, тест потерял смысл: {names}"
+    await home.open_search_result("МИР-24")
+
+    # Заголовок страницы — «МИР-24 прямой эфир»
+    await expect(ChannelPage(page).name_heading, "Открылся другой канал").to_contain_text(
+        "МИР-24", ignore_case=True
+    )
 
 
 @pytest.mark.e2e

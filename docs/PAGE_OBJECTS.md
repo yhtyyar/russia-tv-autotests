@@ -25,10 +25,15 @@
 `pages/home_page.py`
 
 - `expect_channels_loaded()` — ожидание карточек каналов
-- `get_visible_channels()`, `visible_channel_cards()` — карточки каналов (данные / локатор для `expect`)
+- `get_visible_channels()`, `visible_channel_cards()` — карточки каналов (данные / локатор для `expect`);
+  `channel_card(name)` — карточка по точному названию, `card_program(name)` — передача на ней
 - `get_categories()` — названия жанровых категорий (без повторов)
 - `select_category(name)` — клик по категории
 - `search_input` — локатор поля поиска; `search(query)` — ввод и Enter; `is_search_visible()` — дождаться поля
+- `search_results()`, `get_search_results()` — строки выпадающего списка поиска (локатор / данные);
+  `open_search_result(name)` — открыть канал из списка
+- `toggle_favorite(channel)`, `favorite_mark(channel)` — нажать на звезду / закрашенная звезда для `expect`
+- `region_input`, `select_region(name)` — поле региона / выбрать регион и дождаться перехода
 - `wait_search_debounce()` — пауза debounce для проверок «ничего не изменилось»
 - `click_load_more()` — «Загрузить еще»
 - `get_footer_links()` — ссылки футера (text, href)
@@ -49,7 +54,7 @@
 `pages/channel_page.py` (путь `/{slug}?region={id}`)
 
 - `open_channel(slug, region_id)` — открыть страницу канала
-- `get_channel_name()` — название канала
+- `get_channel_name()`, `name_heading` — название канала (текст / локатор для `expect`)
 - `expect_programs_loaded()` — дождаться передач EPG
 - `get_programs()` — передачи EPG (время + название)
 - `is_current_program_visible()` — индикатор текущей передачи

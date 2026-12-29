@@ -8,7 +8,7 @@
 """
 
 import pytest
-from playwright.async_api import Page
+from playwright.async_api import Page, expect
 
 from pages.home_page import HomePage
 
@@ -43,43 +43,38 @@ async def test_search_input_focusable(page: Page):
     await home.goto()
     await home.expect_channels_loaded(timeout=15000)
 
-    if not await home.is_search_visible():
-        pytest.skip("Поле поиска не видно")
-
-    # Try to focus search via Tab (up to 15 attempts)
-    focused_input = False
+    # Сверяем aria-label: в шапке есть второе поле — выбор региона
+    focused: list[str] = []
     for _ in range(15):
         await page.keyboard.press("Tab")
-        active = await page.evaluate("() => document.activeElement?.tagName")
-        if active == "INPUT":
-            focused_input = True
+        focused.append(
+            await page.evaluate(
+                "() => document.activeElement?.getAttribute('aria-label') ?? document.activeElement?.tagName"
+            )
+        )
+        if focused[-1] == "Поиск по каналам":
             break
-
-    if not focused_input:
-        pytest.skip("Поле поиска недостижимо по Tab в этой раскладке")
-    assert focused_input, "Поле поиска не получило фокус с клавиатуры"
+    assert focused[-1] == "Поиск по каналам", f"Поиск недостижим по Tab, фокус прошёл: {focused}"
 
 
 @pytest.mark.e2e
 @pytest.mark.accessibility
 @pytest.mark.asyncio
-async def test_enter_key_activates_search(page: Page):
-    """Нажатие Enter в поиске должно отправлять запрос."""
+async def test_search_from_keyboard_shows_results(page: Page):
+    """Набор запроса с клавиатуры показывает результаты, Enter их не сбрасывает."""
     home = HomePage(page)
     await home.goto()
     await home.expect_channels_loaded(timeout=15000)
 
-    if not await home.is_search_visible():
-        pytest.skip("Поле поиска не видно")
-
     await home.search_input.focus()
     await page.keyboard.type("Первый")
-    await page.keyboard.press("Enter")
-    await home.wait_search_debounce()  # проверяем, что пустое состояние НЕ появилось
+    await expect(home.search_results().first, "Список результатов не появился").to_be_visible()
 
-    assert not await home.is_empty_state_visible(), (
-        "Поиск по Enter не дал результатов для запроса 'Первый'"
-    )
+    await page.keyboard.press("Enter")
+    await home.wait_search_debounce()  # проверяем, что список НЕ пропал: ждать здесь нечего
+
+    names = [result["name"] for result in await home.get_search_results()]
+    assert "Первый канал" in names, f"После Enter в списке нет 'Первый канал': {names}"
 
 
 @pytest.mark.e2e

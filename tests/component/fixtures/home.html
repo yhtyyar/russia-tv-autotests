@@ -1,8 +1,9 @@
 <!DOCTYPE html>
 <!--
   Упрощённая разметка главной russia-tv.online: только те элементы и атрибуты,
-  на которые опираются локаторы HomePage/BasePage (сверено с живым сайтом, см. CLAUDE.md).
-  Поиск фильтрует карточки с задержкой (debounce), как клиентская фильтрация на сайте.
+  на которые опираются локаторы HomePage/BasePage (сверено с живым сайтом 2026-12-28, см. CLAUDE.md).
+  Повторяет поведение, важное для Page Object: поиск выводит список с задержкой и не трогает карточки,
+  звезда меняет значок сразу, а data-test — только при загрузке, выбор региона перезагружает страницу.
 -->
 <html lang="ru">
 <head>
@@ -16,20 +17,48 @@
   <header>
     <a href="/">Главная</a>
     <a href="/epg">Телепрограмма</a>
-    <input type="text" placeholder="Введите название телеканала">
+    <label data-test="channel-search">
+      <input name="input" aria-label="Поиск по каналам" placeholder="Введите название телеканала">
+    </label>
+    <div id="results"></div>
+    <label data-test="region-search">
+      <input name="input" aria-label="Выбор региона" placeholder="Адыгея, Респ.">
+    </label>
+    <div id="regions" hidden>
+      <button type="button" data-test="region-1"><span data-test="region-name">Адыгея, Респ.</span></button>
+      <button type="button" data-test="region-16"><span data-test="region-name">Татарстан, Респ.</span></button>
+    </div>
   </header>
-  <ul>
-    <li data-test="category-button"> Популярное </li>
-    <li data-test="category-button">Все</li>
-    <li data-test="category-button">Спорт</li>
-    <li data-test="category-button">Популярное</li>
-  </ul>
+  <div data-test="categories-list">
+    <div data-test="category-button"> Популярное </div>
+    <div data-test="category-button">Все</div>
+    <div data-test="category-button">Спорт</div>
+    <div data-test="category-button">Популярное</div>
+  </div>
   <main id="channels">
-    <a href="/1kanal?region=21"><div>Новости</div><div>Первый канал</div></a>
-    <a href="/russia1?region=21"><div>Вести</div><div>Россия 1</div></a>
-    <a href="/matchtv?region=21"><div>Футбол. Live</div><div>Матч ТВ</div></a>
+    <a href="/1kanal-hd?region=1" data-test="channel-name-link">
+      <p data-test="active-program-title">Повтор</p><p data-test="channel-name">Первый канал HD</p>
+      <button type="button" data-test="favorite-add"><svg><use href="#invers-favorite"></use></svg></button>
+    </a>
+    <a href="/1kanal?region=1" data-test="channel-name-link">
+      <div data-test="progress-bar">Осталось 27 мин</div>
+      <p data-test="active-program-title">Новости</p><p data-test="channel-name"> Первый канал </p>
+      <button type="button" data-test="favorite-add"><svg><use href="#invers-favorite"></use></svg></button>
+    </a>
+    <a href="/russia1?region=1" data-test="channel-name-link">
+      <div data-test="progress-bar">еще 5 мин</div>
+      <p data-test="active-program-title">Вести</p><p data-test="channel-name">Россия-1</p>
+      <button type="button" data-test="favorite-add"><svg><use href="#invers-favorite"></use></svg></button>
+    </a>
+    <a href="/matchtv?region=1" data-test="channel-name-link">
+      <p data-test="active-program-title"></p><p data-test="channel-name">Матч ТВ</p>
+      <button type="button" data-test="favorite-add"><svg><use href="#invers-favorite"></use></svg></button>
+    </a>
+    <a href="/hidden?region=1" data-test="channel-name-link" hidden>
+      <p data-test="active-program-title">Скрыто</p><p data-test="channel-name">Скрытый канал</p>
+      <button type="button" data-test="favorite-add"><svg><use href="#invers-favorite"></use></svg></button>
+    </a>
   </main>
-  <p data-test="channel-search-empty" hidden>Ничего не найдено</p>
   <div data-test="cookie-description">
     Мы используем cookie
     <button data-test="cookie-agree-button">Согласен</button>
@@ -39,25 +68,76 @@
     <a href="/terms-of-use"> Пользовательское соглашение </a>
   </footer>
   <script>
-    const input = document.querySelector("header input");
-    const cards = [...document.querySelectorAll("#channels a")];
-    const empty = document.querySelector("[data-test='channel-search-empty']");
+    const $ = (selector, root = document) => root.querySelector(selector);
+    const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
+    const cards = $$("#channels a");
+    const text = (card, name) => $(`[data-test='${name}']`, card).textContent.trim();
+
+    // Поиск: выпадающий список под полем; карточки остаются на месте
     let timer;
-    input.addEventListener("input", () => {
+    $("[data-test='channel-search'] input").addEventListener("input", event => {
       clearTimeout(timer);
       timer = setTimeout(() => {
-        const q = input.value.trim().toLowerCase();
-        let shown = 0;
-        for (const card of cards) {
-          const match = card.textContent.toLowerCase().includes(q);
-          card.hidden = !match;
-          shown += match;
+        const query = event.target.value.trim().toLowerCase();
+        const results = $("#results");
+        results.replaceChildren();
+        if (!query) return;
+        const found = cards.filter(card => text(card, "channel-name").toLowerCase().includes(query));
+        for (const card of found) {
+          const row = document.createElement("button");
+          row.type = "button";
+          row.dataset.test = "channel-name-button";
+          for (const value of [text(card, "channel-name"), text(card, "active-program-title")]) {
+            if (!value) continue;
+            const span = document.createElement("span");
+            span.dataset.test = "channel-name";
+            span.textContent = value;
+            row.append(span);
+          }
+          row.addEventListener("click", () => location.assign(card.getAttribute("href")));
+          results.append(row);
         }
-        empty.hidden = shown > 0;
+        if (!found.length) {
+          const empty = document.createElement("p");
+          empty.dataset.test = "channel-search-empty";
+          empty.textContent = `По запросу «${query}» ничего не найдено.`;
+          results.append(empty);
+        }
       }, 300);
     });
-    document.querySelector("[data-test='cookie-agree-button']").addEventListener("click", () => {
-      document.querySelector("[data-test='cookie-description']").remove();
+
+    // Избранное: значок меняется сразу, data-test — только при следующей загрузке
+    const saved = () => JSON.parse(localStorage.getItem("favoriteChannels") ?? "[]");
+    cards.forEach((card, id) => {
+      const button = $("button", card);
+      const draw = on => $("use", button).setAttribute("href", on ? "#favorite" : "#invers-favorite");
+      if (saved().includes(id)) button.dataset.test = "favorite-remove";
+      draw(saved().includes(id));
+      button.addEventListener("click", event => {
+        event.preventDefault();
+        const on = !saved().includes(id);
+        localStorage.setItem("favoriteChannels", JSON.stringify(
+          on ? [...saved(), id] : saved().filter(other => other !== id)));
+        draw(on);
+      });
+    });
+
+    // Регион: подсказки по фокусу, выбор перезагружает главную с ?region=N
+    const regionInput = $("[data-test='region-search'] input");
+    const region = new URLSearchParams(location.search).get("region");
+    if (region) {
+      regionInput.placeholder = $(`[data-test='region-${region}']`).textContent;
+      for (const card of cards) card.setAttribute("href", card.getAttribute("href").replace(/\d+$/, region));
+    }
+    regionInput.addEventListener("focus", () => { $("#regions").hidden = false; });
+    for (const option of $$("#regions button")) {
+      option.addEventListener("click", () => {
+        setTimeout(() => location.assign(`/?region=${option.dataset.test.replace("region-", "")}`), 200);
+      });
+    }
+
+    $("[data-test='cookie-agree-button']").addEventListener("click", () => {
+      $("[data-test='cookie-description']").remove();
     });
   </script>
 </body>

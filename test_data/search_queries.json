@@ -1,14 +1,15 @@
 {
-  "_description": "Эквивалентное разбиение + граничные значения + предугадывание ошибок для поиска",
+  "_description": "Эквивалентное разбиение + граничные значения + предугадывание ошибок для поиска. expected: results — под полем список каналов; empty — сообщение «ничего не найдено»; idle — нет ни списка, ни сообщения. match — слово, которое должно быть в названии хотя бы одного найденного канала.",
   "cases": [
-    {"query": "", "should_have_results": true, "id": "empty_query", "category": "граничное_значение", "reason": "Пустая строка не фильтрует список — отображаются все каналы (проверено на живом сайте 2026-07-01)"},
-    {"query": "а", "should_have_results": true, "id": "single_cyrillic_char", "category": "граничное_значение", "reason": "Один символ — минимальный валидный ввод"},
-    {"query": "Первый", "should_have_results": true, "id": "normal_cyrillic", "category": "валидный", "reason": "Типичный запрос 3-30 символов"},
-    {"query": "Мир", "should_have_results": true, "id": "common_word", "category": "валидный", "reason": "Распространённое слово"},
-    {"query": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA", "should_have_results": false, "id": "very_long_200_chars", "category": "граничное_значение", "reason": "Максимальная длина"},
-    {"query": "<script>alert(1)</script>", "should_have_results": false, "id": "xss_payload", "category": "безопасность", "reason": "XSS попытка"},
-    {"query": "'; DROP TABLE channels; --", "should_have_results": false, "id": "sql_injection", "category": "безопасность", "reason": "SQL инъекция"},
-    {"query": "!@#$%^&*()", "should_have_results": true, "id": "special_chars_only", "category": "граничное_значение", "reason": "Спецсимволы не активируют клиентский фильтр — список остаётся полным (проверено на живом сайте 2026-07-01)"},
-    {"query": "Новости", "should_have_results": true, "id": "unicode_cyrillic", "category": "валидный", "reason": "Unicode кириллица"}
+    {"query": "", "expected": "idle", "id": "empty_query", "category": "граничное_значение", "reason": "Пустой запрос ничего не ищет: списка и сообщения нет, карточки на месте (наблюдение 2026-12-28)"},
+    {"query": "а", "expected": "empty", "id": "single_cyrillic_char", "category": "граничное_значение", "reason": "Одна буква ничего не находит (наблюдение 2026-12-28 на а, н, т; требований к минимальной длине у нас нет)"},
+    {"query": "нт", "expected": "results", "match": "НТВ", "id": "two_cyrillic_chars", "category": "граничное_значение", "reason": "Две буквы — самый короткий запрос, который находит каналы (наблюдение 2026-12-28)"},
+    {"query": "Первый", "expected": "results", "match": "Первый", "id": "normal_cyrillic", "category": "валидный", "reason": "Типичный запрос 3-30 символов"},
+    {"query": "Мир", "expected": "results", "match": "Мир", "id": "common_word", "category": "валидный", "reason": "Распространённое слово"},
+    {"query": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA", "expected": "empty", "id": "very_long_200_chars", "category": "граничное_значение", "reason": "Максимальная длина"},
+    {"query": "<script>alert(1)</script>", "expected": "empty", "id": "xss_payload", "category": "безопасность", "reason": "XSS попытка"},
+    {"query": "'; DROP TABLE channels; --", "expected": "empty", "id": "sql_injection", "category": "безопасность", "reason": "SQL инъекция"},
+    {"query": "!@#$%^&*()", "expected": "empty", "id": "special_chars_only", "category": "граничное_значение", "reason": "Спецсимволы ищутся как обычный текст и ничего не находят (наблюдение 2026-12-28; до редизайна список каналов не менялся)"},
+    {"query": "Новости", "expected": "results", "match": "Новости", "id": "unicode_cyrillic", "category": "валидный", "reason": "Unicode кириллица"}
   ]
 }

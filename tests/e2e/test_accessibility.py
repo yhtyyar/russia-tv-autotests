@@ -3,107 +3,116 @@
 Проверяет соответствие WCAG 2.1 AA для критических страниц.
 """
 
-import os
+import re
+from pathlib import Path
 
 import pytest
-import pytest_check as check
-from playwright.async_api import Page
+from playwright.async_api import Page, expect
 
+from pages.channel_page import ChannelPage
 from pages.home_page import HomePage
 from pages.schedule_page import SchedulePage
 
+AXE_PATH = Path(__file__).parents[2] / "node_modules" / "axe-core" / "axe.min.js"
+
+# Известные нарушения сайта (наблюдение 2026-12-28): правило axe и примета элемента в его HTML.
+# Привязка к элементу, а не ко всему правилу: то же нарушение в другом месте роняет тест.
+KNOWN_VIOLATIONS = [
+    # Полоса жанровых категорий прокручивается только мышью или пальцем
+    (
+        "scrollable-region-focusable",
+        'class="w-full h-full no-scrollbar overflow-scroll inline-flex duration-300 ease-in '
+        'px-3 md:px-6 lg:px-8 xl:px-6"',
+    ),
+    # Список передач на странице канала — то же самое
+    (
+        "scrollable-region-focusable",
+        'contain:strict;width:100%;height:100%;" class="overflow-auto no-scrollbar"',
+    ),
+    # Cookie-баннер: оранжевый #ff8400 с белым даёт контраст 2,45 при норме 4,5.
+    # Ссылка на ту же страницу есть и в футере, поэтому примета — класс, а не адрес
+    ("color-contrast", 'class="text-content-brand-default underline"> cookie-файлов'),
+    ("color-contrast", 'data-test="cookie-agree-button"'),
+]
+
+
+def _is_known(rule: str, html: str) -> bool:
+    return any(rule == known and marker in html for known, marker in KNOWN_VIOLATIONS)
+
+
+async def _new_violations(page: Page) -> list[str]:
+    """Прогнать axe и вернуть критичные и серьёзные нарушения, которых нет среди известных."""
+    # Без файла axe тест обязан упасть: иначе «проверка доступности» ничего не проверяет
+    assert AXE_PATH.exists(), f"Нет {AXE_PATH}: выполните npm install"
+    await page.add_script_tag(path=AXE_PATH)
+    violations = await page.evaluate(
+        """() => axe.run(
+            // Рекламный скрипт на мгновение вставляет картинку-приманку без alt — это не разметка сайта
+            {exclude: [["img[src*='/ads/system/']"]]},
+            {runOnly: {type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21aa']}},
+        ).then(results => results.violations)"""
+    )
+    return [
+        f"{v['impact']}: {v['id']} — {v['help']}: {node['html'][:200]}"
+        for v in violations
+        if v["impact"] in ("critical", "serious")
+        for node in v["nodes"]
+        if not _is_known(v["id"], node["html"])
+    ]
+
 
 @pytest.mark.e2e
 @pytest.mark.accessibility
-@pytest.mark.xfail(
-    reason="На внешнем сайте есть известные критичные нарушения a11y (image-alt)",
-    strict=False,
-)
 @pytest.mark.asyncio
 async def test_home_page_accessibility(page: Page):
-    """Главная страница не должна иметь критических нарушений доступности."""
+    """На главной нет новых критичных и серьёзных нарушений доступности."""
     home = HomePage(page)
     await home.goto()
     await home.expect_channels_loaded(timeout=15000)
+    # Передачи появляются позже карточек; без них axe не проверит контраст половины текста
+    await expect(home.card_program("Первый канал")).to_have_text(re.compile(r"\S"))
 
-    # Inject axe-core from local npm package
-    axe_path = os.path.join(os.path.dirname(__file__), "../../node_modules/axe-core/axe.min.js")
-    await page.add_script_tag(path=axe_path)
-    await page.wait_for_function("() => typeof axe !== 'undefined'")
-
-    violations = await page.evaluate(
-        """() => {
-            return new Promise((resolve) => {
-                axe.run({
-                    runOnly: {
-                        type: 'tag',
-                        values: ['wcag2a', 'wcag2aa', 'wcag21aa']
-                    }
-                }, (err, results) => {
-                    if (err) resolve([]);
-                    else resolve(results.violations);
-                });
-            });
-        }"""
-    )
-
-    critical = [v for v in violations if v.get("impact") == "critical"]
-    serious = [v for v in violations if v.get("impact") == "serious"]
-    check.equal(len(serious), 0, msg=f"Серьёзные нарушения a11y: {len(serious)}")
-    assert len(critical) == 0, f"Критичные нарушения a11y: {len(critical)} — {critical[0]['help']}"
+    violations = await _new_violations(page)
+    assert not violations, "\n".join(violations)
 
 
 @pytest.mark.e2e
 @pytest.mark.accessibility
-@pytest.mark.xfail(
-    reason="На внешнем сайте есть известные критичные нарушения a11y (image-alt)",
-    strict=False,
-)
 @pytest.mark.asyncio
 async def test_schedule_page_accessibility(page: Page):
-    """Страница расписания не должна иметь критических нарушений доступности."""
+    """На странице расписания нет новых критичных и серьёзных нарушений доступности."""
     schedule = SchedulePage(page)
     await schedule.goto()
-    await schedule.wait_for_load("domcontentloaded")
-
-    axe_path = os.path.join(os.path.dirname(__file__), "../../node_modules/axe-core/axe.min.js")
-    await page.add_script_tag(path=axe_path)
-    await page.wait_for_function("() => typeof axe !== 'undefined'")
-
-    violations = await page.evaluate(
-        """() => {
-            return new Promise((resolve) => {
-                axe.run({
-                    runOnly: {
-                        type: 'tag',
-                        values: ['wcag2a', 'wcag2aa']
-                    }
-                }, (err, results) => {
-                    if (err) resolve([]);
-                    else resolve(results.violations);
-                });
-            });
-        }"""
+    await expect(page.locator("[data-test='epg-program-title']").first).to_have_text(
+        re.compile(r"\S")
     )
 
-    critical = [v for v in violations if v.get("impact") == "critical"]
-    assert len(critical) == 0, f"Критичные нарушения a11y на странице расписания: {len(critical)}"
+    violations = await _new_violations(page)
+    assert not violations, "\n".join(violations)
 
 
 @pytest.mark.e2e
 @pytest.mark.accessibility
 @pytest.mark.asyncio
-async def test_focus_management_on_search(page: Page):
-    """Поле поиска должно быть доступно для фокуса с клавиатуры."""
+async def test_channel_page_accessibility(page: Page):
+    """На странице канала нет новых критичных и серьёзных нарушений доступности."""
+    channel = ChannelPage(page, slug="1kanal")
+    await channel.goto()
+    await channel.expect_programs_loaded()
+
+    violations = await _new_violations(page)
+    assert not violations, "\n".join(violations)
+
+
+@pytest.mark.e2e
+@pytest.mark.accessibility
+@pytest.mark.asyncio
+async def test_first_tab_moves_focus_into_page(page: Page):
+    """Первое нажатие Tab переносит фокус на элемент страницы."""
     home = HomePage(page)
     await home.goto()
     await home.expect_channels_loaded(timeout=15000)
 
-    if await home.is_search_visible():
-        # Tab to search input
-        await page.keyboard.press("Tab")
-        focused = await page.evaluate("() => document.activeElement.tagName")
-        # After tabbing, something should be focused
-        assert focused != "BODY", "Ни один элемент не получил фокус с клавиатуры"
-    else:
-        pytest.skip("Поле поиска не видно, проверка фокуса невозможна")
+    await page.keyboard.press("Tab")
+    focused = await page.evaluate("() => document.activeElement.tagName")
+    assert focused != "BODY", "Ни один элемент не получил фокус с клавиатуры"

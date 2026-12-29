@@ -1,5 +1,6 @@
 """Page Object главной страницы russia-tv.online."""
 
+import re
 from typing import TypedDict
 
 from playwright.async_api import Locator, expect
@@ -10,7 +11,7 @@ from utils.antibot import skip_if_antibot
 
 
 class ChannelInfo(TypedDict):
-    """Информация о видимом канале."""
+    """Канал и передача, которая на нём идёт (пустая строка, если сайт её не показал)."""
 
     name: str
     program: str
@@ -32,15 +33,24 @@ class HomePage(BasePage):
 
     # Селекторы на основе реального russia-tv.online SPA (Nuxt + Tailwind)
     _CHANNEL_CARDS = "a[href*='region=']"
+    _CHANNEL_NAME = "[data-test='channel-name']"
+    _CARD_PROGRAM = "[data-test='active-program-title']"
     _SEARCH_INPUT = "input[placeholder*='название телеканала']"
     LOAD_MORE = "button:has-text('Загрузить еще')"
     _FOOTER_LINKS = "footer a"
-    # Сверено вручную 2026-07-01 (позже не перепроверялось): жанровые категории — это <li data-test="category-button">
-    # внутри горизонтального списка (Популярное, Все, Эфирные, Фильмы, Детям, Музыка, ...).
-    _CATEGORY_BUTTONS = "li[data-test='category-button']"
+    # Жанровые категории (Популярное, Все, Эфирные, Фильмы, Детям, Музыка, ...). Тег не указан намеренно:
+    # летом 2026 это был <li>, в декабре 2026 стал <div>, а data-test остался прежним.
+    _CATEGORY_BUTTONS = "[data-test='category-button']"
+    # Результаты поиска — выпадающий список под полем; карточки на странице поиск не фильтрует.
+    _SEARCH_RESULTS = "button[data-test='channel-name-button']"
     EMPTY_STATE = "[data-test='channel-search-empty']"
+    _FAVORITE_BUTTON = "button[data-test^='favorite-']"
+    # Закрашенная звезда. По data-test судить нельзя: favorite-add меняется на favorite-remove
+    # только после перезагрузки, а значок — сразу.
+    _FAVORITE_ICON_ON = "use[href='#favorite']"
+    _REGION_INPUT = "[data-test='region-search'] input"
+    _REGION_OPTIONS = "button[data-test^='region-']"
     _MOBILE_SEARCH_BUTTON = "button[aria-label='Поиск по каналам']"
-    _MOBILE_SEARCH_OVERLAY = "div.fixed.inset-x-0, [class*='search-overlay']"
     _MOBILE_SEARCH_CLOSE = "button[aria-label='Закрыть меню'], button[aria-label='Закрыть'], [class*='search-overlay'] button:first-child"
     _MOBILE_SEARCH_INPUT = "input[aria-label='Поиск по каналам']"
     _BURGER_MENU_BUTTON = "button[aria-label='Открыть меню']"
@@ -66,18 +76,82 @@ class HomePage(BasePage):
         Returns:
             Список ChannelInfo с данными каналов.
         """
-        channels: list[ChannelInfo] = []
-        for card in await self.visible_channel_cards().all():
-            text = await card.inner_text()
-            lines = [line.strip() for line in text.split("\n") if line.strip()]
-            name = lines[-1] if lines else ""
-            program = lines[0] if len(lines) > 1 else ""
-            channels.append({"name": name, "program": program})
+        # Поля берём по data-test, а не по номеру строки: над передачей появляется «Осталось N мин».
+        channels: list[ChannelInfo] = await self.visible_channel_cards().evaluate_all(
+            """(cards, [name, program]) => {
+                const text = (card, selector) => card.querySelector(selector)?.textContent.trim() ?? "";
+                return cards.map(card => ({name: text(card, name), program: text(card, program)}));
+            }""",
+            [self._CHANNEL_NAME, self._CARD_PROGRAM],
+        )
         return channels
 
     def visible_channel_cards(self) -> Locator:
         """Локатор видимых карточек каналов (скрытые фильтром не входят) — для expect."""
         return self.page.locator(self._CHANNEL_CARDS).filter(visible=True)
+
+    def channel_card(self, name: str) -> Locator:
+        """Локатор карточки канала по точному названию.
+
+        Args:
+            name: Название канала, как на карточке (например, 'Первый канал').
+        """
+        exact = re.compile(rf"^\s*{re.escape(name)}\s*$")
+        return self.visible_channel_cards().filter(
+            has=self.page.locator(self._CHANNEL_NAME, has_text=exact)
+        )
+
+    def card_program(self, name: str) -> Locator:
+        """Локатор текущей передачи на карточке; текст появляется чуть позже самой карточки.
+
+        Args:
+            name: Точное название канала.
+        """
+        return self.channel_card(name).locator(self._CARD_PROGRAM)
+
+    async def toggle_favorite(self, channel: str) -> None:
+        """Нажать на звезду карточки: добавить канал в избранное или убрать из него.
+
+        Args:
+            channel: Точное название канала.
+        """
+        await self.channel_card(channel).locator(self._FAVORITE_BUTTON).click()
+
+    def favorite_mark(self, channel: str) -> Locator:
+        """Локатор закрашенной звезды канала: 1 элемент — в избранном, 0 — нет.
+
+        Args:
+            channel: Точное название канала.
+        """
+        return (
+            self.channel_card(channel)
+            .locator(self._FAVORITE_BUTTON)
+            .locator(self._FAVORITE_ICON_ON)
+        )
+
+    @property
+    def region_input(self) -> Locator:
+        """Локатор поля выбора региона (десктоп); текущий регион — в его placeholder."""
+        return self.page.locator(self._REGION_INPUT)
+
+    async def select_region(self, name: str) -> None:
+        """Выбрать регион: ввести название, нажать на подсказку и дождаться перехода.
+
+        Сайт сам перезагружает главную с ``?region=N``; если не дождаться, следующий переход
+        теста прервётся (net::ERR_ABORTED).
+
+        Args:
+            name: Полное название региона, как в списке (например, 'Татарстан, Респ.').
+        """
+        await self.region_input.fill(name)
+        exact = re.compile(rf"^\s*{re.escape(name)}\s*$")
+        option = self.page.locator(self._REGION_OPTIONS, has_text=exact)
+        region_id = (await option.get_attribute("data-test") or "").removeprefix("region-")
+        await option.click()
+        await self.page.wait_for_url(
+            re.compile(rf"[?&]region={region_id}$"), wait_until="domcontentloaded"
+        )
+        await skip_if_antibot(self.page)
 
     async def wait_search_debounce(self) -> None:
         """Выждать окно debounce поиска перед проверкой, что что-то НЕ изменилось."""
@@ -118,6 +192,41 @@ class HomePage(BasePage):
         """
         await self.search_input.fill(query)
         await self.search_input.press("Enter")
+
+    def search_results(self) -> Locator:
+        """Локатор видимых строк выпадающего списка с результатами поиска — для expect."""
+        return self.page.locator(self._SEARCH_RESULTS).filter(visible=True)
+
+    async def get_search_results(self) -> list[ChannelInfo]:
+        """Получить результаты поиска. Вызывать после ожидания ``search_results()``.
+
+        Returns:
+            Список ChannelInfo. В строке результата два элемента channel-name: канал и передача.
+        """
+        results: list[ChannelInfo] = await self.search_results().evaluate_all(
+            """(rows, name) => rows.map(row => {
+                const texts = [...row.querySelectorAll(name)].map(e => e.textContent.trim());
+                return {name: texts[0] ?? "", program: texts[1] ?? ""};
+            })""",
+            self._CHANNEL_NAME,
+        )
+        return results
+
+    async def open_search_result(self, name: str) -> None:
+        """Нажать на строку результата с точным названием и дождаться страницы канала.
+
+        Args:
+            name: Название канала, как в списке результатов.
+        """
+        exact = re.compile(rf"^\s*{re.escape(name)}\s*$")
+        row = self.search_results().filter(
+            has=self.page.locator(self._CHANNEL_NAME, has_text=exact)
+        )
+        await row.first.click()
+        await self.page.wait_for_url(
+            re.compile(r"/[^/?]+\?region=\d+$"), wait_until="domcontentloaded"
+        )
+        await skip_if_antibot(self.page)
 
     async def is_search_visible(self, timeout: int = 5000) -> bool:
         """Дождаться появления поля поиска и сообщить, видно ли оно.
@@ -174,15 +283,12 @@ class HomePage(BasePage):
         await expect(self.page.locator(self._MOBILE_SEARCH_INPUT).first).to_be_hidden(timeout=5000)
 
     async def is_mobile_search_overlay_visible(self) -> bool:
-        """Проверить, открыт ли поисковый overlay на мобильном.
+        """Проверить, открыт ли поисковый overlay на мобильном: видно ли его поле ввода.
 
         Returns:
             True, если overlay виден.
         """
-        overlay = self.page.locator(self._MOBILE_SEARCH_OVERLAY)
-        if await overlay.count() == 0:
-            overlay = self.page.locator("div.fixed")
-        return await overlay.first.is_visible()
+        return await self.page.locator(self._MOBILE_SEARCH_INPUT).first.is_visible()
 
     async def open_burger_menu(self) -> None:
         """Открыть бургер-меню на мобильном устройстве."""

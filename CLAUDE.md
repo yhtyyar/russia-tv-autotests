@@ -39,13 +39,21 @@ Production-ready test automation framework for [russia-tv.online](https://russia
 - **No public REST API**: Site uses SSR; integration tests hit the site directly via httpx
 - **Реальная схема URL канала**: `/{slug}?region={region_id}` (например,
   `/1kanal?region=21`), НЕ `/channel/{id}`
-- **Селекторы, сверенные с живым сайтом вручную 2026-07-01 (УСТАРЕЛО: с тех пор сайт отдаёт капчу, DOM не перепроверялся)**:
-  - Карточки каналов: `a[href*='region=']`
-  - Поле поиска: `input[placeholder*='название телеканала']`
+- **Селекторы, сверенные с живым сайтом 2026-12-28 (после редизайна)**:
+  - Карточки каналов: `a[href*='region=']`; внутри `[data-test='channel-name']`, `[data-test='active-program-title']`
+    и `[data-test='progress-bar']` («Осталось N мин»). Поля брать по `data-test`, не по номеру строки;
+    у карточек ниже экрана передача пустая, пока до них не прокрутили
+  - Поле поиска: `input[placeholder*='название телеканала']`. Результаты — выпадающий список
+    `button[data-test='channel-name-button']` (внутри два `channel-name`: канал и передача).
+    Карточки на странице поиск **не фильтрует**, поэтому по ним его результат проверять нельзя
+  - Избранное: `button[data-test^='favorite-']`; состояние видно по значку (`use[href='#favorite']`),
+    `data-test` меняется с `favorite-add` на `favorite-remove` только после перезагрузки
+  - Регион: `[data-test='region-search'] input`, подсказки `button[data-test='region-N']`. После выбора сайт сам
+    переходит на `/?region=N` — дождаться этого перехода (`HomePage.select_region`)
   - Ссылка на расписание: `a[href='/epg']`
   - Название канала на странице канала: `h1[data-test='current-channel-name']`
   - Программа канала (EPG): `[data-test='epg-program-start']` / `[data-test='epg-program-title']`
-  - Кнопки жанровых категорий на главной: `li[data-test='category-button']`
+  - Кнопки жанровых категорий на главной: `[data-test='category-button']` (раньше `<li>`, теперь `<div>`)
     (Популярное, Все, Эфирные, Фильмы, Детям, Музыка, Развлечения, Познавательные, Спорт, Новости, Местные)
   - Индикатор «ничего не найдено» при поиске: `[data-test='channel-search-empty']`
   - Cookie-баннер: `[data-test='cookie-description']`, кнопка принятия — `button[data-test='cookie-agree-button']`

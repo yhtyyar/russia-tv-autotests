@@ -81,7 +81,7 @@ async def test_channel_page_footer_visible(page: Page):
     await channel.open_channel("1kanal")
     await channel.wait_for_load("domcontentloaded")
     await page.wait_for_selector(
-        "h1[data-test='current-channel-name'], h1", state="visible", timeout=15000
+        "h1[data-test='current-channel-name']", state="visible", timeout=15000
     )
 
     # Scroll to bottom to reveal footer

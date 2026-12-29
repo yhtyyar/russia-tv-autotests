@@ -23,7 +23,7 @@ WORKDIR /app
 # Copy dependency files first for layer caching
 COPY pyproject.toml uv.lock package*.json ./
 RUN uv sync --extra dev && uv run playwright install chromium
-RUN npm ci
+RUN npm install --no-audit --no-fund
 
 # Copy project files
 COPY . .

@@ -85,7 +85,7 @@ async def test_schedule_to_channel_detail(page: Page):
     channel = ChannelPage(page)
     await channel.open_channel(slug)
     await page.wait_for_selector(
-        "h1[data-test='current-channel-name'], h1", state="visible", timeout=15000
+        "h1[data-test='current-channel-name']", state="visible", timeout=15000
     )
     assert "region=" in page.url, f"Ожидался переход на страницу канала, получен URL: {page.url}"
 
