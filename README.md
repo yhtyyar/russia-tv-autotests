@@ -48,7 +48,8 @@
 - ✅ **Chaos-инжиниринг** — блокировка API/CDN, CPU throttling, офлайн-режим
 - ✅ **Cross-browser** — Chromium, Firefox, WebKit, Яндекс Браузер, BrowserStack/Sauce Labs
 - ✅ **Mobile** — реальная эмуляция устройства (iPhone 14 Pro), а не просто resize вьюпорта
-- ✅ **Визуальная регрессия** — скриншоты с маскированием динамического контента
+- **Сравнение скриншотов** — локальный инструмент «до и после»; эталона в репозитории нет, потому что главная
+  меняется в течение дня, и без снятого эталона эти тесты пропускаются
 - ✅ **Accessibility** — axe-core (WCAG 2.1 AA) + клавиатурная навигация
 - ✅ **Performance budgets** — Core Web Vitals (LCP/CLS/FCP/TTFB) с историей
 - ✅ **Allure + Performance Dashboard** — публикуются на GitHub Pages автоматически
@@ -149,18 +150,16 @@ russia-tv-tests/
 (причина видна в Allure, категория «Anti-bot block», и в сводке pytest); robots.txt и sitemap.xml защита не закрывает —
 их контракты проверяются в каждом прогоне.
 
-> **Ужесточённые проверки** (description > 10 символов, префиксы href футера, передачи EPG на `/1kanal`, ссылка `/epg`)
-> написаны без доступа к живому DOM и требуют сверки при первом прогоне без капчи — список в `docs/TEST_PLAN.md`.
->
 > **Статус e2e / smoke / mobile.** Эти наборы рассчитаны на живой DOM сайта. С IP, на котором сайт показывает капчу,
-> они не выполняются, а честно пропускаются. Утверждения про визуальную регрессию, cross-browser, mobile и chaos
-> считаются подтверждёнными только после прогона с доступом без капчи (см. «Как запускать e2e»).
+> они не выполняются, а честно пропускаются. Последний полный прогон без капчи — 2026-12-29, локально, Chrome:
+> smoke, integration и e2e вместе с mobile и chaos — 101 passed, 2 skipped (сравнение скриншотов без эталона),
+> 1 xfailed (дефект сайта с регионом). Firefox, WebKit и Яндекс Браузер в этом прогоне не проверялись.
 
 ---
 
 ## Применённые техники дизайна тестов
 
-1. **Эквивалентное разбиение** — поисковый ввод (валидные, невалидные, XSS, Unicode)
+1. **Эквивалентное разбиение** — поисковый ввод с тремя исходами: есть результаты, «ничего не найдено», пустой запрос
 2. **Анализ граничных значений** — performance budget (2.0 s / 2.5 s)
 3. **Диаграмма состояний** — навигация Главная ↔ Расписание ↔ Канал
 4. **Предугадывание ошибок** — 404, офлайн, медленная сеть 3G
@@ -178,7 +177,7 @@ russia-tv-tests/
 | `@pytest.mark.component`        | POM на HTML-фикстурах, без сайта |
 | `@pytest.mark.integration`      | Интеграция                             |
 | `@pytest.mark.e2e`              | Браузерная автоматизация  |
-| `@pytest.mark.visual`           | Визуальная регрессия          |
+| `@pytest.mark.visual`           | Сравнение скриншотов          |
 | `@pytest.mark.responsive`       | Адаптивные вьюпорты            |
 | `@pytest.mark.error_handling`   | 404, офлайн, невалидный ввод |
 | `@pytest.mark.state_transition` | Навигационные потоки          |
@@ -203,7 +202,7 @@ russia-tv-tests/
 git clone https://github.com/yhtyyar/russia-tv-autotests.git
 cd russia-tv-autotests
 make install
-# Или вручную: uv sync --extra dev && uv run playwright install && npm ci
+# Или вручную: uv sync --extra dev && uv run playwright install && npm install
 cp .env.example .env
 ```
 
@@ -224,8 +223,8 @@ make regression     # Всё, кроме визуала
 make regression-flaky # С retry flaky
 
 # Специализированные
-make visual         # Визуальная регрессия
-make visual-update  # Обновить baseline
+make visual-update  # Снять эталон «до» (локально)
+make visual         # Сравнить с эталоном
 make error          # Граничные случаи
 make state          # Навигационные потоки
 make perf           # Performance budget

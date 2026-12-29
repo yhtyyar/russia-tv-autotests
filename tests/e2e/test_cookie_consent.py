@@ -66,7 +66,7 @@ async def test_cookie_banner_on_channel_page(page: Page):
     await channel.open_channel("1kanal")
     await channel.wait_for_load("domcontentloaded")
     await page.wait_for_selector(
-        "h1[data-test='current-channel-name'], h1", state="visible", timeout=15000
+        "h1[data-test='current-channel-name']", state="visible", timeout=15000
     )
 
     assert await channel.is_cookie_banner_visible(), (

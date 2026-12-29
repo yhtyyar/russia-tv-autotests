@@ -1,7 +1,8 @@
 """Тесты визуальной регрессии с помощью скриншотов Playwright.
 
-Базовые скриншоты хранятся в reports/screenshots/baseline/.
-Запускайте с --update-baselines для обновления референсных изображений.
+Локальный инструмент для сравнения «до и после»: эталоны в reports/screenshots/baseline/ не хранятся
+в репозитории, потому что главная меняется в течение дня (кадры передач, реклама). Сначала снимите
+эталон с --update-baselines, затем повторите прогон; без эталона тесты пропускаются.
 """
 
 from pathlib import Path
@@ -75,7 +76,7 @@ async def test_home_page_desktop_baseline(page: Page, request: pytest.FixtureReq
         pytest.skip("Эталон обновлён")
 
     if not baseline.exists():
-        pytest.fail(f"Эталон не найден: {baseline}. Запустите с --update-baselines")
+        pytest.skip(f"Нет эталона {baseline}: снимите его с --update-baselines и повторите прогон")
 
     is_match, diff_ratio = compare_images(baseline, actual, THRESHOLD)
     assert is_match, f"Доля отличий {diff_ratio:.2%} превышает порог {THRESHOLD:.0%}"
@@ -118,7 +119,7 @@ async def test_home_page_mobile_baseline(page_mobile: Page, request: pytest.Fixt
         pytest.skip("Эталон обновлён")
 
     if not baseline.exists():
-        pytest.fail(f"Эталон не найден: {baseline}. Запустите с --update-baselines")
+        pytest.skip(f"Нет эталона {baseline}: снимите его с --update-baselines и повторите прогон")
 
     is_match, diff_ratio = compare_images(baseline, actual, THRESHOLD)
     assert is_match, f"Доля отличий {diff_ratio:.2%} превышает порог {THRESHOLD:.0%}"

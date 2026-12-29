@@ -23,7 +23,7 @@ async def test_channel_page_loads_and_shows_name(page: Page):
     await channel.open_channel("1kanal")
     await channel.wait_for_load("domcontentloaded")
     await page.wait_for_selector(
-        "h1[data-test='current-channel-name'], h1", state="visible", timeout=15000
+        "h1[data-test='current-channel-name']", state="visible", timeout=15000
     )
 
     name = await channel.get_channel_name()
@@ -38,7 +38,7 @@ async def test_channel_page_has_programs(page: Page):
     await channel.open_channel("1kanal")
     await channel.wait_for_load("domcontentloaded")
     await page.wait_for_selector(
-        "h1[data-test='current-channel-name'], h1", state="visible", timeout=15000
+        "h1[data-test='current-channel-name']", state="visible", timeout=15000
     )
 
     await channel.expect_programs_loaded()
@@ -54,7 +54,7 @@ async def test_channel_page_current_program_indicator(page: Page):
     await channel.open_channel("1kanal")
     await channel.wait_for_load("domcontentloaded")
     await page.wait_for_selector(
-        "h1[data-test='current-channel-name'], h1", state="visible", timeout=15000
+        "h1[data-test='current-channel-name']", state="visible", timeout=15000
     )
 
     assert await channel.is_current_program_visible(), (
@@ -86,7 +86,7 @@ async def test_channel_page_meta_tags(page: Page):
     await channel.open_channel("1kanal")
     await channel.wait_for_load("domcontentloaded")
     await page.wait_for_selector(
-        "h1[data-test='current-channel-name'], h1", state="visible", timeout=15000
+        "h1[data-test='current-channel-name']", state="visible", timeout=15000
     )
 
     meta = await channel.get_meta_tags()

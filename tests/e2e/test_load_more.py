@@ -7,7 +7,7 @@
 """
 
 import pytest
-from playwright.async_api import Page
+from playwright.async_api import Page, expect
 
 from pages.home_page import HomePage
 
@@ -20,10 +20,7 @@ async def test_load_more_button_visible(page: Page):
     await home.goto()
     await home.expect_channels_loaded(timeout=15000)
 
-    visible = await home.is_element_visible(home.LOAD_MORE)
-    if not visible:
-        pytest.skip("Кнопка «Загрузить еще» отсутствует")
-    assert visible, "Кнопка «Загрузить еще» должна быть видна"
+    await expect(page.locator(home.LOAD_MORE)).to_be_visible()
 
 
 @pytest.mark.e2e
@@ -34,8 +31,7 @@ async def test_load_more_increases_channel_count(page: Page):
     await home.goto()
     await home.expect_channels_loaded(timeout=15000)
 
-    if not await home.is_element_visible(home.LOAD_MORE):
-        pytest.skip("Кнопка «Загрузить еще» отсутствует")
+    await expect(page.locator(home.LOAD_MORE)).to_be_visible()
 
     before = await home.get_visible_channels()
     before_count = len(before)
@@ -64,8 +60,7 @@ async def test_load_more_on_mobile(page: Page):
     await home.goto()
     await home.expect_channels_loaded(timeout=15000)
 
-    if not await home.is_element_visible(home.LOAD_MORE):
-        pytest.skip("Кнопка «Загрузить еще» отсутствует")
+    await expect(page.locator(home.LOAD_MORE)).to_be_visible()
 
     before = len(await home.get_visible_channels())
     await home.click_load_more()

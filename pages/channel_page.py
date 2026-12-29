@@ -1,6 +1,6 @@
 """Page Object страницы канала."""
 
-from playwright.async_api import Page, expect
+from playwright.async_api import Locator, Page, expect
 
 from core.base_page import BasePage
 
@@ -30,8 +30,8 @@ class ChannelPage(BasePage):
     def path(self) -> str:
         return f"/{self._slug}?region={self._region_id}"
 
-    # Сверено вручную (russia-tv.online/1kanal?region=21, 2026-07-01); позже не перепроверялось — антибот
-    _CHANNEL_NAME = "h1[data-test='current-channel-name'], h1"
+    # Сверено с живым сайтом 2026-12-28. Запасного «просто h1» нет намеренно: он засчитал бы любую страницу
+    _CHANNEL_NAME = "h1[data-test='current-channel-name']"
     _CURRENT_PROGRAM = "[data-test='current-channel-program-title']"
     _PROGRAM_TIME_ITEMS = "[data-test='epg-program-start']"
     _PROGRAM_TITLE_ITEMS = "[data-test='epg-program-title']"
@@ -46,6 +46,11 @@ class ChannelPage(BasePage):
         self._slug = slug
         self._region_id = region_id
         await self.goto()
+
+    @property
+    def name_heading(self) -> Locator:
+        """Локатор заголовка с названием канала; текст появляется чуть позже самого заголовка."""
+        return self.page.locator(self._CHANNEL_NAME)
 
     async def get_channel_name(self) -> str:
         """Получить отображаемое название канала.

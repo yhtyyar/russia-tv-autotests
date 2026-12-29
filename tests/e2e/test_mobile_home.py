@@ -55,7 +55,7 @@ class TestMobileHomePage:
         await home.goto()
         await home.expect_channels_loaded()
 
-        # Открыть overlay поиска
+        assert not await home.is_mobile_search_overlay_visible(), "Поиск открыт сразу"
         await home.open_mobile_search()
         assert await home.is_mobile_search_overlay_visible()
 
@@ -64,11 +64,12 @@ class TestMobileHomePage:
         await expect(search_input).to_be_visible()
         await search_input.fill("Первый")
         await mobile_page.keyboard.press("Enter")
-        # Ждём хотя бы одну видимую карточку вместо паузы в 3 с
-        # (networkidle не наступает из-за фоновых запросов метрик/рекламы)
+        # Именно строки результатов: карточки под overlay остаются видимыми при любом запросе
         await expect(
-            home.visible_channel_cards().first, "Результаты поиска не отображаются на мобильном"
+            home.search_results().first, "Результаты поиска не отображаются на мобильном"
         ).to_be_visible()
+        names = [result["name"] for result in await home.get_search_results()]
+        assert "Первый канал" in names, f"По запросу 'Первый' нет 'Первый канал': {names}"
 
         # Закрыть overlay
         await home.close_mobile_search()
@@ -99,7 +100,7 @@ class TestMobileHomePage:
         names = await home.get_categories()
         expected = {"Популярное", "Все", "Эфирные", "Фильмы", "Детям", "Музыка", "Развлечения"}
         found = set(names)
-        assert expected & found, f"Категории не найдены: ожидались {expected}, получено {found}"
+        assert expected <= found, f"Нет категорий: {expected - found}, получено {found}"
 
     async def test_mobile_channel_cards_visible(self, mobile_page: Page) -> None:
         """Карточки каналов видны на мобильном в вертикальном списке."""
@@ -143,18 +144,16 @@ class TestMobileHomePage:
         await home.expect_channels_loaded()
 
         load_more = mobile_page.locator("button:has-text('Загрузить еще')")
-        if await load_more.count() > 0 and await load_more.is_visible():
-            initial = len(await home.get_visible_channels())
-            await load_more.click()
-            await mobile_page.wait_for_function(
-                "count => document.querySelectorAll(\"a[href*='region=']\").length > count",
-                arg=initial,
-                timeout=10000,
-            )
-            current = len(await home.get_visible_channels())
-            assert current > initial, "Количество каналов не увеличилось после 'Загрузить еще'"
-        else:
-            pytest.skip("Кнопка 'Загрузить еще' не найдена на странице")
+        await expect(load_more).to_be_visible()
+        initial = len(await home.get_visible_channels())
+        await load_more.click()
+        await mobile_page.wait_for_function(
+            "count => document.querySelectorAll(\"a[href*='region=']\").length > count",
+            arg=initial,
+            timeout=10000,
+        )
+        current = len(await home.get_visible_channels())
+        assert current > initial, "Количество каналов не увеличилось после 'Загрузить еще'"
 
     async def test_mobile_footer_links(self, mobile_page: Page) -> None:
         """Футер содержит валидные ссылки на мобильном (включая внешние)."""

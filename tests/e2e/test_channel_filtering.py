@@ -21,8 +21,9 @@ async def test_filter_by_category_shows_results(page: Page):
     before = await home.get_visible_channels()
 
     await home.select_category("Спорт")
-    # Ждём, пока фильтр применится (число карточек изменится), а не фиксированную секунду
-    await expect(home.visible_channel_cards()).not_to_have_count(len(before))
+    # Ждём смены состава, а не числа карточек: спортивный канал остался, общий ушёл
+    await expect(home.channel_card("Первый канал")).to_have_count(0)
+    await expect(home.channel_card("Матч ТВ")).to_be_visible()
 
     after = await home.get_visible_channels()
     assert len(after) > 0, "После выбора категории 'Спорт' список каналов пуст"
